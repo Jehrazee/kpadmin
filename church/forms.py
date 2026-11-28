@@ -60,7 +60,9 @@ class ScopedForm(forms.ModelForm):
         return [self[n] for n in self.side_fields if n in self.fields]
 
 
-class BranchForm(forms.ModelForm):
+class BranchForm(ScopedForm):
+    side_fields = ("is_active",)
+
     admins = forms.ModelMultipleChoiceField(
         queryset=User.objects.none(), required=False, label="Branch administrator(s)",
         widget=forms.SelectMultiple(attrs={"size": 4}),

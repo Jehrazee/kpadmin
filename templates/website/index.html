@@ -5,6 +5,7 @@
 {% block content %}
 
 <section class="hero dk">
+    <video class="hero-fire" id="heroFire" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
     <div class="wrap">
         <div>
             <h1>Come as you are.<br>Leave on fire.</h1>
@@ -27,7 +28,60 @@
             </div>
         </div>
     </div>
+    <button class="hero-motion" id="heroMotion" type="button" aria-label="Pause background effect" aria-pressed="false" hidden>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><rect class="motion-pause" x="3" y="2" width="3.5" height="12" rx="1" fill="currentColor"/><rect class="motion-pause" x="9.5" y="2" width="3.5" height="12" rx="1" fill="currentColor"/><path class="motion-play" d="M4 2.5v11a.8.8 0 0 0 1.2.7l9-5.5a.8.8 0 0 0 0-1.4l-9-5.5A.8.8 0 0 0 4 2.5z" fill="currentColor"/></svg>
+    </button>
 </section>
+<script>
+(function () {
+    var video = document.getElementById("heroFire");
+    var button = document.getElementById("heroMotion");
+    if (!video || !button) return;
+    var mobile = window.matchMedia("(max-width: 700px)");
+    var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    var paused = false;
+    var selectedSource = "";
+
+    function updateButton() {
+        button.setAttribute("aria-pressed", String(paused));
+        button.setAttribute("aria-label", paused ? "Play background effect" : "Pause background effect");
+        button.classList.toggle("is-paused", paused);
+    }
+
+    function syncEffect() {
+        if (reduced.matches) {
+            video.pause();
+            video.removeAttribute("src");
+            video.load();
+            selectedSource = "";
+            button.hidden = true;
+            return;
+        }
+
+        var source = mobile.matches
+            ? "{% static 'site/hero-sparks-phone.mp4' %}"
+            : "{% static 'site/hero-sparks-desktop.mp4' %}";
+        if (source !== selectedSource) {
+            selectedSource = source;
+            video.src = source;
+            video.load();
+        }
+        button.hidden = false;
+        updateButton();
+        if (!paused) video.play().catch(function () { button.hidden = true; });
+    }
+
+    button.addEventListener("click", function () {
+        paused = !paused;
+        updateButton();
+        if (paused) video.pause();
+        else video.play().catch(function () { button.hidden = true; });
+    });
+    mobile.addEventListener("change", syncEffect);
+    reduced.addEventListener("change", syncEffect);
+    syncEffect();
+})();
+</script>
 
 <section class="times" aria-label="Service times">
     <div class="wrap">
@@ -175,6 +229,24 @@
     </div>
 </section>{% endif %}
 
+<section class="wisdom" aria-labelledby="wisdom-title">
+    <div class="wrap wisdom__grid">
+        <div class="wisdom__copy">
+            <div class="wisdom__head">
+                <h2 id="wisdom-title">Wisdom Nugget</h2>
+            </div>
+            <blockquote class="wisdom__quote">
+                <p>Society is not to teach you the way of life, <em>the word of God</em> is to teach you the way of life.</p>
+                <footer><strong>Gentle Donald</strong><span>Lead Pastor, King's Portal Global</span></footer>
+            </blockquote>
+        </div>
+        <figure class="wisdom__figure">
+            <div class="wisdom__light" aria-hidden="true"></div>
+            <img src="{% static 'site/wisdom-nugget-cutout.webp' %}" width="560" height="804" loading="lazy" alt="Pastor Gentle Donald wearing a navy suit.">
+        </figure>
+    </div>
+</section>
+
 <section class="sec">
     <div class="wrap">
         <div class="sec-head">
@@ -251,7 +323,10 @@
                     <h3>{{ b.name }}</h3>
                     <p>{{ b.address }}{% if b.city %}, {{ b.city }}{% endif %}</p>
                 </div>
-            </div>{% endfor %}</div>
+            </div>{% endfor %}<a class="btn btn-o btn-s locations-all"
+                href="{% url 'core:locations' %}">View all locations <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 12h14M13 6l6 6-6 6" />
+                </svg></a></div>
     </div>
 </section>
 

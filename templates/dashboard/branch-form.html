@@ -1,0 +1,143 @@
+{% extends "dashboard/base.html" %}
+{% block title %}{% if object %}Edit branch{% else %}Add branch{% endif %}{% endblock %}
+{% block crumb %}{% if object %}Edit branch{% else %}Add branch{% endif %}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'church:branches' %}"><span data-i="back"></span>Branch Management</a>
+<div class="ph"><div><h1>{% if object %}Edit branch{% else %}Add new branch{% endif %}</h1><div class="sub">{% if object %}Update the branch details below, then save your changes.{% else %}Add a branch, set its location and choose who leads it.{% endif %}</div></div></div>
+<form class="fgrid" method="post" novalidate>{% csrf_token %}
+  <div class="card"><div class="f wide">
+    {% if form.non_field_errors %}<div class="flash error">{{ form.non_field_errors }}</div>{% endif %}
+    <label>{{ form.name.label }}{{ form.name }}{% if form.name.help_text %}<small>{{ form.name.help_text }}</small>{% endif %}{% if form.name.errors %}<small class="err">{{ form.name.errors|join:" " }}</small>{% endif %}</label>
+    <div>
+      <label for="id_address">{{ form.address.label }}</label>
+      <div class="address-wrap">{{ form.address }}<div id="address-options" class="address-options" role="listbox"></div></div>
+      {% if form.address.help_text %}<small>{{ form.address.help_text }}</small>{% endif %}
+      {% if form.address.errors %}<small class="err">{{ form.address.errors|join:" " }}</small>{% endif %}
+      <div id="address-status" class="address-status" aria-live="polite"></div>
+    </div>
+    <label>{{ form.city.label }}{{ form.city }}{% if form.city.help_text %}<small>{{ form.city.help_text }}</small>{% endif %}{% if form.city.errors %}<small class="err">{{ form.city.errors|join:" " }}</small>{% endif %}</label>
+    <label>{{ form.country.label }}{{ form.country }}{% if form.country.help_text %}<small>{{ form.country.help_text }}</small>{% endif %}{% if form.country.errors %}<small class="err">{{ form.country.errors|join:" " }}</small>{% endif %}</label>
+    {% for field in form.main_fields %}
+      {% if field.name != "name" and field.name != "address" and field.name != "city" and field.name != "country" %}{% include "dashboard/_field.html" %}{% endif %}
+    {% endfor %}
+  </div></div>
+  <div class="side-c"><div class="card"><div class="f wide">
+    {% for field in form.side_bound_fields %}{% include "dashboard/_field.html" %}{% endfor %}
+    <button class="btn p big" type="submit">{% if object %}Save changes{% else %}Create branch{% endif %}</button>
+    <a class="btn big" href="{% url list_url %}" style="justify-content:center">Cancel</a>
+  </div></div></div>
+</form>
+{% endblock %}
+{% block extra_head %}
+<style>
+.address-wrap { position: relative; width: 100%; }
+.address-wrap input { display: block; width: 100%; }
+.address-options { position: absolute; z-index: 20; top: calc(100% + 5px); left: 0; right: 0; width: 100%; max-height: 320px; display: none; overflow-y: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: 0 12px 32px rgba(20, 15, 10, .16); }
+.address-options.open { display: block; }
+.address-option { display: block; width: 100%; padding: 12px 14px; border: 0; border-radius: 0; background: var(--panel); color: var(--text); text-align: left; cursor: pointer; }
+.address-option + .address-option { border-top: 1px solid var(--line); }
+.address-option:hover, .address-option:focus { background: var(--brand-soft); outline: 0; }
+.address-option b, .address-option small { display: block; }
+.address-option small, .address-attribution, .address-status { color: var(--muted); font-size: 13px; font-weight: 400; }
+.address-attribution { padding: 8px 14px; border-top: 1px solid var(--line); background: var(--soft); }
+.address-status { margin-top: 6px; }
+</style>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function () {
+  var address = document.getElementById('id_address');
+  var city = document.getElementById('id_city');
+  var country = document.getElementById('id_country');
+  if (!address || !city || !country) return;
+
+  var options = document.getElementById('address-options');
+  var status = document.getElementById('address-status');
+
+  var timer;
+  var controller;
+  var requestId = 0;
+  function closeOptions() {
+    options.classList.remove('open');
+    options.replaceChildren();
+  }
+  function label(p) {
+    var street = [p.housenumber, p.street].filter(Boolean).join(' ');
+    return street || p.name || p.locality || p.city || p.district || p.county || '';
+  }
+  function cityName(p) {
+    return p.city || p.town || p.village || p.locality || p.municipality || p.county || '';
+  }
+  function search() {
+    var query = address.value.trim();
+    var thisRequest = ++requestId;
+    if (controller) controller.abort();
+    closeOptions();
+    status.textContent = '';
+    if (query.length < 3) return;
+    controller = new AbortController();
+    status.textContent = 'Searching addresses…';
+    fetch('https://photon.komoot.io/api/?q=' + encodeURIComponent(query) + '&limit=5', { signal: controller.signal })
+      .then(function (response) {
+        if (!response.ok) throw new Error('Address search failed');
+        return response.json();
+      })
+      .then(function (data) {
+        if (thisRequest !== requestId || query !== address.value.trim()) return;
+        status.textContent = '';
+        var features = data.features || [];
+        if (!features.length) return;
+        features.forEach(function (feature) {
+          var p = feature.properties || {};
+          var title = label(p);
+          if (!title) return;
+          var detail = [cityName(p), p.country].filter(Boolean).join(', ');
+          var option = document.createElement('button');
+          option.type = 'button';
+          option.className = 'address-option';
+          option.setAttribute('role', 'option');
+          var titleNode = document.createElement('b');
+          titleNode.textContent = title;
+          option.appendChild(titleNode);
+          if (detail) {
+            var detailNode = document.createElement('small');
+            detailNode.textContent = detail;
+            option.appendChild(detailNode);
+          }
+          option.addEventListener('click', function () {
+            address.value = title;
+            city.value = cityName(p);
+            country.value = p.country || '';
+            closeOptions();
+            status.textContent = '';
+            address.dispatchEvent(new Event('input', { bubbles: true }));
+            city.dispatchEvent(new Event('input', { bubbles: true }));
+            country.dispatchEvent(new Event('input', { bubbles: true }));
+          });
+          options.appendChild(option);
+        });
+        if (options.childElementCount) {
+          var attribution = document.createElement('div');
+          attribution.className = 'address-attribution';
+          attribution.textContent = 'Address suggestions © OpenStreetMap contributors';
+          options.appendChild(attribution);
+          options.classList.add('open');
+        }
+      })
+      .catch(function (error) {
+        if (error.name !== 'AbortError' && thisRequest === requestId) {
+          status.textContent = 'Address search is unavailable. You can still enter the address manually.';
+        }
+      });
+  }
+  address.addEventListener('input', function () {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(search, 1000);
+  });
+  address.addEventListener('blur', function () { window.setTimeout(closeOptions, 150); });
+  address.addEventListener('focus', function () {
+    if (options.childElementCount) options.classList.add('open');
+  });
+})();
+</script>
+{% endblock %}

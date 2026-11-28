@@ -195,27 +195,47 @@ class MyNotifications(View):
 
 
 class NotificationsAdmin(StaffRequiredMixin, View):
-    def _history(self, user):
-        qs = Notification.objects.select_related("branch", "recipient")
+    def _queryset(self, user):
+        qs = Notification.objects.select_related("branch", "recipient").exclude(audience="user")
         if not user.is_super_admin:
             qs = qs.filter(Q(branch__in=branches_for(user)) | Q(created_by=user))
-        return qs.exclude(audience="user")[:15]
+        return qs
 
-    def get(self, request):
-        form = forms.NotificationForm(user=request.user)
+    def _history(self, user):
+        return self._queryset(user)[:15]
+
+    def get(self, request, pk=None):
+        note = get_object_or_404(self._queryset(request.user), pk=pk) if pk else None
+        form = forms.NotificationForm(instance=note, user=request.user)
         return render(request, "dashboard/notifications.html",
-                      {"form": form, "history": self._history(request.user), "page_id": "notifications"})
+                      {"form": form, "history": self._history(request.user), "editing": bool(note), "page_id": "notifications"})
 
-    def post(self, request):
-        form = forms.NotificationForm(request.POST, user=request.user)
+    def post(self, request, pk=None):
+        note = get_object_or_404(self._queryset(request.user), pk=pk) if pk else None
+        form = forms.NotificationForm(request.POST, instance=note, user=request.user)
         if form.is_valid():
-            note = form.save(commit=False)
-            note.created_by = request.user
-            note.save()
-            messages.success(request, "Notification scheduled." if not note.is_sent else "Notification sent.")
+            saved = form.save(commit=False)
+            if note is None:
+                saved.created_by = request.user
+            saved.save()
+            if note:
+                messages.success(request, "Notification updated.")
+            else:
+                messages.success(request, "Notification scheduled." if not saved.is_sent else "Notification sent.")
             return redirect("church:notifications")
         return render(request, "dashboard/notifications.html",
-                      {"form": form, "history": self._history(request.user), "page_id": "notifications"})
+                      {"form": form, "history": self._history(request.user), "editing": bool(note), "page_id": "notifications"})
+
+
+class NotificationDelete(StaffRequiredMixin, View):
+    def post(self, request, pk):
+        qs = Notification.objects.exclude(audience="user")
+        if not request.user.is_super_admin:
+            qs = qs.filter(Q(branch__in=branches_for(request.user)) | Q(created_by=request.user))
+        note = get_object_or_404(qs, pk=pk)
+        note.delete()
+        messages.success(request, "Notification deleted.")
+        return redirect("church:notifications")
 
 
 # ---------------------------------------------------------------- branches
@@ -225,24 +245,32 @@ class BranchList(SuperAdminRequiredMixin, View):
                                            worker_total=Count("worker_assignments", filter=Q(worker_assignments__is_active=True), distinct=True)
                                            ).prefetch_related("admins")
         return render(request, "dashboard/branches.html", {
-            "branches": branches, "form": forms.BranchForm(), "page_id": "branches",
+            "branches": branches, "page_id": "branches",
             "total": branches.count(), "active": sum(1 for b in branches if b.is_active),
             "total_members": sum(b.member_total for b in branches),
         })
 
 
 class BranchSave(SuperAdminRequiredMixin, View):
+    template_name = "dashboard/branch-form.html"
+
+    def get(self, request, pk=None):
+        branch = get_object_or_404(Branch, pk=pk) if pk else None
+        form = forms.BranchForm(instance=branch, user=request.user)
+        return render(request, self.template_name, {
+            "form": form, "object": branch, "page_id": "branches", "list_url": "church:branches",
+        })
+
     def post(self, request, pk=None):
         branch = get_object_or_404(Branch, pk=pk) if pk else None
-        form = forms.BranchForm(request.POST, instance=branch)
+        form = forms.BranchForm(request.POST, instance=branch, user=request.user)
         if form.is_valid():
             form.save()  # also saves the admins (many-to-many)
             messages.success(request, "Branch saved.")
-        else:
-            for field, errs in form.errors.items():
-                for e in errs:
-                    messages.error(request, f"{form.fields[field].label or field}: {e}" if field != "__all__" else e)
-        return redirect("church:branches")
+            return redirect("church:branches")
+        return render(request, self.template_name, {
+            "form": form, "object": branch, "page_id": "branches", "list_url": "church:branches",
+        })
 
 
 # ----------------------------------------------------------------- members

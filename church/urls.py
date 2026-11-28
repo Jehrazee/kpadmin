@@ -15,8 +15,8 @@ urlpatterns = [
     path("my-notifications/", v.MyNotifications.as_view(), name="my_notifications"),
     # branches
     path("branches/", v.BranchList.as_view(), name="branches"),
-    path("branches/save/", v.BranchSave.as_view(), name="branch_create"),
-    path("branches/<int:pk>/save/", v.BranchSave.as_view(), name="branch_edit"),
+    path("branches/new/", v.BranchSave.as_view(), name="branch_create"),
+    path("branches/<int:pk>/edit/", v.BranchSave.as_view(), name="branch_edit"),
     # members
     path("members/", v.MemberList.as_view(), name="members"),
     path("members/new/", v.MemberForm.as_view(), name="member_create"),
@@ -87,6 +87,8 @@ urlpatterns = [
     path("stories/<int:pk>/edit/", v.StoryForm.as_view(), name="story_edit"),
     path("stories/<int:pk>/delete/", v.StoryDelete.as_view(), name="story_delete"),
     path("notifications/", v.NotificationsAdmin.as_view(), name="notifications"),
+    path("notifications/<int:pk>/edit/", v.NotificationsAdmin.as_view(), name="notification_edit"),
+    path("notifications/<int:pk>/delete/", v.NotificationDelete.as_view(), name="notification_delete"),
     path("settings/", v.SettingsView.as_view(), name="settings"),
     path("notes/", v.NoteListView.as_view(), name="notes"),
     path("notes/new/", v.NoteCreateView.as_view(), name="note-create"),
