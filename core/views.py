@@ -1,6 +1,7 @@
 """Public website views (standard Django views + templates)."""
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib import messages
 from django.db.models import Q
 from django.http import Http404
@@ -78,6 +79,7 @@ class HomeView(Page):
             weekly_events=public_events().filter(repeat=Event.Repeat.WEEKLY).order_by("start_at"),
             countdown_events=countdown_events,
             next_event=countdown_events[0] if countdown_events else None,
+            site_timezone=settings.TIME_ZONE,
             devotional=todays_devotional(),
             praise=PraiseReport.objects.filter(status="published")[:3],
             branches=Branch.objects.filter(is_active=True)[:3],

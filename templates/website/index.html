@@ -17,7 +17,7 @@
                     </svg></a><a class="btn btn-g" href="{% url 'sermons:list' %}">Watch the latest sermon</a></div>
         </div>
         <div class="medal"><img src="{% static 'site/logo.png' %}" alt="KP Global flame logo" width="420" height="420">
-            <div class="next"><small>Next event</small>{% if next_event %}<b id="cdDate">{{ next_event.title }}</b>{{ countdown_events|json_script:"countdown-events" }}
+            <div class="next"><small>Next event</small>{% if next_event %}<b id="cdDate">{{ next_event.title }}</b>{{ countdown_events|json_script:"countdown-events" }}{{ site_timezone|json_script:"site-time-zone" }}
                 <div class="cd" id="cd" aria-label="Countdown">
                     <div><strong>00</strong><span>days</span></div>
                     <div><strong>00</strong><span>hours</span></div>

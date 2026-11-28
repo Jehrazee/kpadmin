@@ -39,17 +39,21 @@ var cd = document.getElementById('cd');
 if (cd) {
   var label = document.getElementById('cdDate');
   var data = document.getElementById('countdown-events');
+  var timezoneData = document.getElementById('site-time-zone');
+  var siteTimezone = timezoneData ? JSON.parse(timezoneData.textContent) : Intl.DateTimeFormat().resolvedOptions().timeZone;
   var events = data ? JSON.parse(data.textContent).map(function (event) {
     return { title: event.title, start: new Date(event.start_at) };
   }).filter(function (event) { return !isNaN(event.start.getTime()); }).sort(function (a, b) { return a.start - b.start; }) : [];
   var target = null;
   var formatEventTime = function (date) {
-    var weekday = date.toLocaleDateString('en-GB', { weekday: 'short' });
-    var month = date.toLocaleDateString('en-GB', { month: 'short' });
-    var hour = date.getHours() % 12 || 12;
-    var minute = String(date.getMinutes()).padStart(2, '0');
-    var meridiem = date.getHours() >= 12 ? 'pm' : 'am';
-    return weekday + ' ' + date.getDate() + ' ' + month + '. ' + hour + ':' + minute + meridiem;
+    var dateParts = new Intl.DateTimeFormat('en-GB', {
+      weekday: 'short', day: 'numeric', month: 'short', timeZone: siteTimezone
+    }).formatToParts(date);
+    var time = new Intl.DateTimeFormat('en-GB', {
+      hour: 'numeric', minute: '2-digit', hour12: true, timeZone: siteTimezone
+    }).format(date).replace(/\s/g, '').toLowerCase();
+    var part = function (name) { return dateParts.find(function (item) { return item.type === name; }).value; };
+    return part('weekday') + ' ' + part('day') + ' ' + part('month') + '. ' + time;
   };
   var chooseNext = function () {
     target = events.find(function (event) { return event.start > new Date(); }) || null;
