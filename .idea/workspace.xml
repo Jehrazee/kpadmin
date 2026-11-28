@@ -5,7 +5,7 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="53a4340c-028d-4f9f-9eeb-2085bf816e33" name="Changes" comment="vee">
-      <change beforePath="$PROJECT_DIR$/templates/website/new-here.html" beforeDir="false" afterPath="$PROJECT_DIR$/templates/website/new-here.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/templates/website/praise.html" beforeDir="false" afterPath="$PROJECT_DIR$/templates/website/praise.html" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -358,7 +358,31 @@
       <option name="project" value="LOCAL" />
       <updated>1795889292932</updated>
     </task>
-    <option name="localTasksCounter" value="33" />
+    <task id="LOCAL-00033" summary="vee">
+      <option name="closed" value="true" />
+      <created>1795889593112</created>
+      <option name="number" value="00033" />
+      <option name="presentableId" value="LOCAL-00033" />
+      <option name="project" value="LOCAL" />
+      <updated>1795889593112</updated>
+    </task>
+    <task id="LOCAL-00034" summary="vee">
+      <option name="closed" value="true" />
+      <created>1795889871221</created>
+      <option name="number" value="00034" />
+      <option name="presentableId" value="LOCAL-00034" />
+      <option name="project" value="LOCAL" />
+      <updated>1795889871221</updated>
+    </task>
+    <task id="LOCAL-00035" summary="vee">
+      <option name="closed" value="true" />
+      <created>1795890006218</created>
+      <option name="number" value="00035" />
+      <option name="presentableId" value="LOCAL-00035" />
+      <option name="project" value="LOCAL" />
+      <updated>1795890006218</updated>
+    </task>
+    <option name="localTasksCounter" value="36" />
     <servers />
   </component>
   <component name="VcsManagerConfiguration">
