@@ -2,235 +2,124 @@
 {% load static %}
 {% block title %}KP Global · Come as you are{% endblock %}
 {% block description %}KP Global church. Join us for worship, sermons, events and community.{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'site/home.css' %}?v=concise-20261129">{% endblock %}
 {% block content %}
+{% comment %}
+Concise homepage (proposal, 29 Nov 2026). Every text comes from Settings → Website content
+(website_sections); the defaults below are fallbacks. Migration core/0005 creates the rows for the
+new sections (identity, gracegang, gallery, connect) so they can be edited and hidden in the admin.
+{% endcomment %}
 
-<section class="hero dk" data-reveal {% if not website_sections.home_hero.is_visible %}hidden{% endif %}>
-    <video class="hero-fire" id="heroFire" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+{% if devotional and website_sections.home_devotional.is_visible %}
+<aside class="dbar" aria-label="Today’s devotional">
     <div class="wrap">
-        <div>
-            <h1>{{ website_sections.home_hero.content.title|default:"Come as you are. Leave on fire." }}</h1>
-            <p class="lead">{{ website_sections.home_hero.content.subtitle|default:"KP Global is a church family that loves God, loves people, and makes room for everyone. Join us this Sunday, in person or online." }}</p>
-            <div class="cta"><a class="btn btn-p" href="{% url 'core:new_here' %}">{{ website_sections.home_hero.content.primary_cta|default:"Plan a visit" }} <svg class="i"
-                        viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M5 12h14M13 6l6 6-6 6" />
-                    </svg></a><a class="btn btn-g" href="{% url 'sermons:list' %}">{{ website_sections.home_hero.content.secondary_cta|default:"Watch the latest sermon" }}</a></div>
-        </div>
-        <div class="medal"><img src="{% static 'site/logo.png' %}" alt="KP Global flame logo" width="420" height="420">
-            <div class="next"><small>{{ website_sections.home_hero.content.next_event_label|default:"Next event" }}</small>{% if next_event %}<b id="cdDate">{{ next_event.title }}</b>{{ countdown_events|json_script:"countdown-events" }}{{ site_timezone|json_script:"site-time-zone" }}
-                <div class="cd" id="cd" aria-label="Countdown">
-                    <div><strong>00</strong><span>days</span></div>
-                    <div><strong>00</strong><span>hours</span></div>
-                    <div><strong>00</strong><span>mins</span></div>
-                    <div><strong>00</strong><span>secs</span></div>
+        <span class="dbar__tag">{{ website_sections.home_devotional.content.caption|default:"Today’s devotional" }}</span>
+        <span class="dbar__text">{% if devotional.scripture_ref %}<b>{{ devotional.scripture_ref }}</b> · {% endif %}{{ devotional.title }}</span>
+        <a class="dbar__link" href="{% url 'core:devotionals' %}"><span>{{ website_sections.home_devotional.content.read_link|default:"Read today’s devotional" }}</span> <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
+    </div>
+</aside>
+{% endif %}
+
+<section class="kp-hero dk" id="kpHero" {% if not website_sections.home_hero.is_visible %}hidden{% endif %}>
+    <div class="kp-hero__pin">
+        <div class="wrap kp-hero__grid">
+            <div class="kp-hero__copy" id="kpHeroCopy">
+                <h1>{{ website_sections.home_hero.content.title|default:"Centre for Exploits." }}</h1>
+                <p class="lead">{{ website_sections.home_hero.content.subtitle|default:"Where potentials are discovered, developed and deployed." }}</p>
+                <div class="cta">
+                    <a class="btn btn-p" href="{% url 'core:new_here' %}">{{ website_sections.home_hero.content.primary_cta|default:"Plan a visit" }} <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
+                    <a class="btn btn-g" href="{% url 'sermons:list' %}">{{ website_sections.home_hero.content.secondary_cta|default:"Watch the latest service" }}</a>
                 </div>
-                {% else %}<b>{{ website_sections.home_hero.content.no_events_label|default:"No upcoming events scheduled" }}</b>{% endif %}
+                <div class="kp-next">
+                    <small>{{ website_sections.home_hero.content.next_event_label|default:"Next event" }}</small>
+                    {% if next_event %}<b id="cdDate">{{ next_event.title }}</b>{{ countdown_events|json_script:"countdown-events" }}{{ site_timezone|json_script:"site-time-zone" }}
+                    <div class="cd" id="cd" aria-label="Countdown">
+                        <div><strong>00</strong><span>days</span></div>
+                        <div><strong>00</strong><span>hours</span></div>
+                        <div><strong>00</strong><span>mins</span></div>
+                        <div><strong>00</strong><span>secs</span></div>
+                    </div>
+                    {% else %}<b>{{ website_sections.home_hero.content.no_events_label|default:"No upcoming events scheduled" }}</b>{% endif %}
+                </div>
             </div>
         </div>
+        <div class="kp-portal" aria-hidden="true">
+            <div class="kp-portal__glow"></div>
+            <div class="kp-portal__frame" id="kpPortal">
+                <video class="kp-portal__video" id="heroFire" muted loop playsinline preload="none" tabindex="-1"
+                       data-desktop="{% static 'site/hero-sparks-desktop.mp4' %}" data-phone="{% static 'site/hero-sparks-phone.mp4' %}"></video>
+                <img class="kp-portal__logo" src="{% static 'site/logo.png' %}" alt="" width="420" height="420">
+                <div class="kp-portal__shade"></div>
+            </div>
+        </div>
+        <div class="kp-through" id="kpThrough"><p>{{ website_sections.home_hero.content.through_line|default:"Come as you are." }}</p></div>
     </div>
     <button class="hero-motion" id="heroMotion" type="button" aria-label="Pause background effect" aria-pressed="false" hidden>
         <svg viewBox="0 0 16 16" aria-hidden="true"><rect class="motion-pause" x="3" y="2" width="3.5" height="12" rx="1" fill="currentColor"/><rect class="motion-pause" x="9.5" y="2" width="3.5" height="12" rx="1" fill="currentColor"/><path class="motion-play" d="M4 2.5v11a.8.8 0 0 0 1.2.7l9-5.5a.8.8 0 0 0 0-1.4l-9-5.5A.8.8 0 0 0 4 2.5z" fill="currentColor"/></svg>
     </button>
 </section>
-<script>
-(function () {
-    var video = document.getElementById("heroFire");
-    var button = document.getElementById("heroMotion");
-    if (!video || !button) return;
-    var mobile = window.matchMedia("(max-width: 700px)");
-    var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-    var paused = false;
-    var selectedSource = "";
 
-    function updateButton() {
-        button.setAttribute("aria-pressed", String(paused));
-        button.setAttribute("aria-label", paused ? "Play background effect" : "Pause background effect");
-        button.classList.toggle("is-paused", paused);
-    }
+<section class="kp-ticker" aria-label="Who we are" {% if website_sections.home_identity and not website_sections.home_identity.is_visible %}hidden{% endif %}>
+    <button class="kp-ticker__pause" type="button" aria-pressed="false" aria-label="Pause the moving words"><span class="ico" aria-hidden="true"></span></button>
+    <div class="kp-ticker__track">
+        <div class="kp-ticker__set">{% include "website/_home-words.html" %}</div>
+        <div class="kp-ticker__set" aria-hidden="true">{% include "website/_home-words.html" %}</div>
+    </div>
+</section>
 
-    function syncEffect() {
-        if (reduced.matches) {
-            video.pause();
-            video.removeAttribute("src");
-            video.load();
-            selectedSource = "";
-            button.hidden = true;
-            return;
-        }
-
-        var source = mobile.matches
-            ? "{% static 'site/hero-sparks-phone.mp4' %}"
-            : "{% static 'site/hero-sparks-desktop.mp4' %}";
-        if (source !== selectedSource) {
-            selectedSource = source;
-            video.src = source;
-            video.load();
-        }
-        button.hidden = false;
-        updateButton();
-        if (!paused) video.play().catch(function () { button.hidden = true; });
-    }
-
-    button.addEventListener("click", function () {
-        paused = !paused;
-        updateButton();
-        if (paused) video.pause();
-        else video.play().catch(function () { button.hidden = true; });
-    });
-    mobile.addEventListener("change", syncEffect);
-    reduced.addEventListener("change", syncEffect);
-    syncEffect();
-})();
-</script>
-
-<section class="times" aria-label="Service times" data-reveal {% if not website_sections.home_times.is_visible %}hidden{% endif %}>
+<section class="times" aria-label="Service times" {% if not website_sections.home_times.is_visible %}hidden{% endif %}>
     <div class="wrap">
-        <div class="time">
-            <span class="d">{{ website_sections.home_times.content.sunday_day|default:"Sun" }}</span>
-            <div>
-                <b>{{ website_sections.home_times.content.sunday_title|default:"Worship Service" }}</b>
-                <span>{{ website_sections.home_times.content.sunday_body|default:"10am (HQ, Luton, Coventry, London, Abuja) · Northampton 4pm" }}</span>
-            </div>
-        </div>
-
-        <div class="time">
-            <span class="d">{{ website_sections.home_times.content.tuesday_day|default:"Tue" }}</span>
-            <div>
-                <b>{{ website_sections.home_times.content.tuesday_title|default:"Bible Study" }}</b>
-                <span>{{ website_sections.home_times.content.tuesday_body|default:"7:00 PM · Luton in person" }}</span>
-            </div>
-        </div>
-
-        <div class="time">
-            <span class="d">{{ website_sections.home_times.content.thursday_day|default:"Thurs" }}</span>
-            <div>
-                <b>{{ website_sections.home_times.content.thursday_title|default:"Bible Study" }}</b>
-                <span>{{ website_sections.home_times.content.thursday_body|default:"7:00 PM · HQ and other campuses online" }}</span>
-            </div>
-        </div>
-
-        <div class="time friday-time">
-            <span class="d">{{ website_sections.home_times.content.friday_day|default:"Fri" }}</span>
-            <div>
-                <b>{{ website_sections.home_times.content.friday_title|default:"Cell" }}</b>
-                <span>{{ website_sections.home_times.content.friday_body|default:"6:30–7:30 PM · Across various campuses and postcodes" }}</span>
-            </div>
-        </div>
+        <div class="time"><span class="d">{{ website_sections.home_times.content.sunday_day|default:"Sun" }}</span><div><b>{{ website_sections.home_times.content.sunday_title|default:"Worship Service" }}</b><span>{{ website_sections.home_times.content.sunday_body|default:"10am (HQ, Luton, Coventry, London, Abuja) · Northampton 4pm" }}</span></div></div>
+        <div class="time"><span class="d">{{ website_sections.home_times.content.tuesday_day|default:"Tue" }}</span><div><b>{{ website_sections.home_times.content.tuesday_title|default:"Bible Study" }}</b><span>{{ website_sections.home_times.content.tuesday_body|default:"7:00 PM · Luton in person" }}</span></div></div>
+        <div class="time"><span class="d">{{ website_sections.home_times.content.thursday_day|default:"Thurs" }}</span><div><b>{{ website_sections.home_times.content.thursday_title|default:"Bible Study" }}</b><span>{{ website_sections.home_times.content.thursday_body|default:"7:00 PM · HQ and other campuses online" }}</span></div></div>
+        <div class="time friday-time"><span class="d">{{ website_sections.home_times.content.friday_day|default:"Fri" }}</span><div><b>{{ website_sections.home_times.content.friday_title|default:"Cell" }}</b><span>{{ website_sections.home_times.content.friday_body|default:"6:30–7:30 PM · Across various campuses and postcodes" }}</span></div></div>
     </div>
 </section>
 
-<section class="sec" data-reveal {% if not website_sections.home_intro.is_visible %}hidden{% endif %}>
-    <div class="wrap split">
-        <p class="big">{{ website_sections.home_intro.content.title|default:"We are a church family in the city." }} <span>{{ website_sections.home_intro.content.body|default:"We worship together, learn from the Bible together, and carry each other’s burdens. Whoever you are and wherever you are in life, there is a place for you here." }}</span></p>
-        <div class="pillars">
-            <div class="pillar"><span class="chip"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M9 18V6l11-2v12" />
-                        <circle cx="6.5" cy="18" r="2.5" />
-                        <circle cx="17.5" cy="16" r="2.5" />
-                    </svg></span>
-                <div>
-                    <h3>{{ website_sections.home_intro.content.gather_title|default:"Gather" }}</h3>
-                    <p>{{ website_sections.home_intro.content.gather_body|default:"Worship, prayer and teaching every week." }}</p>
-                </div>
-            </div>
-            <div class="pillar"><span class="chip"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M4 4h7a3 3 0 013 3v13a2 2 0 00-2-2H4z" />
-                        <path d="M20 4h-3a3 3 0 00-3 3v13a2 2 0 012-2h4z" />
-                    </svg></span>
-                <div>
-                    <h3>{{ website_sections.home_intro.content.grow_title|default:"Grow" }}</h3>
-                    <p>{{ website_sections.home_intro.content.grow_body|default:"Small groups and ministries to help you grow in faith." }}</p>
-                </div>
-            </div>
-            <div class="pillar"><span class="chip"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
-                        <circle cx="12" cy="12" r="9" />
-                        <path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18" />
-                    </svg></span>
-                <div>
-                    <h3>{{ website_sections.home_intro.content.go_title|default:"Go" }}</h3>
-                    <p>{{ website_sections.home_intro.content.go_body|default:"Serve the city and share the good news." }}</p>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<section class="sec alt" data-reveal {% if not website_sections.home_sermons.is_visible %}hidden{% endif %}>
+<section class="sec kp-grace" aria-labelledby="graceTitle" {% if website_sections.home_gracegang and not website_sections.home_gracegang.is_visible %}hidden{% endif %}>
     <div class="wrap">
         <div class="sec-head">
             <div>
-                <h2>{{ website_sections.home_sermons.content.title|default:"Latest messages" }}</h2>
-                <p>{{ website_sections.home_sermons.content.subtitle|default:"Watch or listen to recent teaching from Pastor Ade and guest speakers." }}</p>
-            </div><a class="link" href="{% url 'sermons:list' %}">{{ website_sections.home_sermons.content.all_link|default:"All sermons" }} <svg class="i" viewBox="0 0 24 24"
-                    aria-hidden="true">
-                    <path d="M5 12h14M13 6l6 6-6 6" />
-                </svg></a>
+                <h2 id="graceTitle">{{ website_sections.home_gracegang.content.title|default:"We are the Grace Gang." }}</h2>
+                <p>{{ website_sections.home_gracegang.content.subtitle|default:"Bringing the Gospel of Grace around the nations of the world." }}</p>
+            </div>
+            <a class="link" href="{% url 'core:evangelism' %}">{{ website_sections.home_gracegang.content.link|default:"Evangelism" }} <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
         </div>
-        {% if sermons %}<div class="sgrid">{% with f=sermons.0 %}<a class="feat"
-                href="{% url 'sermons:detail' f.video_id %}">
-                <div class="art a0"
-                    style="{% if f.thumbnail %}background-image:url('{{ f.thumbnail }}');background-size:cover;background-position:center{% endif %}">
-                    <span class="badge">{% if f.is_live %}LIVE now{% else %}Latest · Video{% endif %}</span><span
-                        class="play"><svg viewBox="0 0 24 24">
-                            <path d="M8.5 5.5v13l11-6.5z" />
-                        </svg></span>{% if f.duration %}<span class="dur">{{ f.duration }}</span>{% endif %}</div>
-                <h3>{{ f.title }}</h3>
-                <div class="meta">{{ f.published_at|slice:":10" }}{% if f.speaker %} · {{ f.speaker }}{% endif %}</div>
-            </a>{% endwith %}<div class="slist">{% for v in sermons|slice:"1:" %}<a class="srow"
-                    href="{% url 'sermons:detail' v.video_id %}">
-                    <div>
-                        <div class="art a1"
-                            style="{% if v.thumbnail %}background-image:url('{{ v.thumbnail }}');background-size:cover;background-position:center{% endif %}">
-                            <span class="play"><svg viewBox="0 0 24 24">
-                                    <path d="M8.5 5.5v13l11-6.5z" />
-                                </svg></span></div>
-                    </div>
-                    <div>
-                        <h3>{{ v.title }}</h3>
-                        <div class="meta">{{ v.published_at|slice:":10" }}</div>
-                    </div>
-                </a>{% endfor %}</div>
-        </div>{% else %}<p class="lead">{{ website_sections.home_sermons.content.empty_text|default:"Sermons will appear here soon." }} <a class="link"
-                href="{% url 'sermons:list' %}">{{ website_sections.home_sermons.content.empty_link|default:"Visit the sermons page" }}</a>.</p>{% endif %}
+        <ol class="kp-grace__list">
+            <li class="kp-rv"><span>01</span><h3>{{ website_sections.home_gracegang.content.item_1_title|default:"Evangelism" }}</h3><p>{{ website_sections.home_gracegang.content.item_1_body|default:"Taking the good news of grace beyond our walls, into our cities and out to the nations." }}</p></li>
+            <li class="kp-rv"><span>02</span><h3>{{ website_sections.home_gracegang.content.item_2_title|default:"Follow-up" }}</h3><p>{{ website_sections.home_gracegang.content.item_2_body|default:"When someone visits or gives their life to Christ, we reach out and walk with them." }}</p></li>
+            <li class="kp-rv"><span>03</span><h3>{{ website_sections.home_gracegang.content.item_3_title|default:"Discipleship" }}</h3><p>{{ website_sections.home_gracegang.content.item_3_body|default:"Growing in the Word together, on Sundays and in cell groups through the week." }}</p></li>
+            <li class="kp-rv"><span>04</span><h3>{{ website_sections.home_gracegang.content.item_4_title|default:"Gifts" }}</h3><p>{{ website_sections.home_gracegang.content.item_4_body|default:"Discovering the gifts God has placed in every believer, then cultivating and releasing them." }}</p></li>
+        </ol>
     </div>
 </section>
 
-<section class="sec" data-reveal {% if not website_sections.home_events.is_visible %}hidden{% endif %}>
-    <div class="wrap evwrap">
-        <div class="stick">
-            <h2>{{ website_sections.home_events.content.title|default:"What’s coming up" }}</h2>
-            <p class="lead" style="margin-top:14px">{{ website_sections.home_events.content.subtitle|default:"Services, study, fellowship and special occasions. Everyone is welcome." }}</p>
-            <p style="margin-top:24px"><a class="btn btn-o" href="{% url 'core:events' %}">{{ website_sections.home_events.content.all_link|default:"See all events" }}</a></p>
-        </div>
-        <div>{% for e in events %}<a class="ev" href="{% url 'core:event' e.pk %}">
-                <div class="dt">{{ e.start_at|date:"d" }}<small>{{ e.start_at|date:"M" }}</small></div>
-                <div>
-                    <h3>{{ e.title }}{% if e.is_weekly %} <span class="tagx">Weekly</span>{% endif %}</h3>
-                    <div class="meta">{{ e.start_at|date:"D, j M" }} · {{ e.start_at|time:"g:i A" }}{% if e.location %} · {{ e.location }}{% endif %}{% if e.branch %} · {{ e.branch.name }}{% endif %}
-                    </div>
-                </div><span class="go"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M5 12h14M13 6l6 6-6 6" />
-                    </svg></span>
-            </a>{% empty %}<p class="lead">{{ website_sections.home_events.content.empty_text|default:"No upcoming events yet. Check back soon." }}</p>{% endfor %}</div>
-    </div>
-</section>
-
-{% if devotional and website_sections.home_devotional.is_visible %}<section class="sec verse" data-reveal>
+{% if campus_gallery %}
+<section class="sec alt kp-campus" aria-labelledby="campusTitle" {% if website_sections.home_gallery and not website_sections.home_gallery.is_visible %}hidden{% endif %}>
     <div class="wrap">
-        <blockquote>{{ devotional.scripture_text|default:devotional.title }}</blockquote>
-        <cite>{{ devotional.scripture_ref }} · {{ website_sections.home_devotional.content.caption|default:"Today’s devotional" }}</cite><a class="btn btn-p"
-            href="{% url 'core:devotionals' %}">{{ website_sections.home_devotional.content.read_link|default:"Read today’s devotional" }} <svg class="i" viewBox="0 0 24 24"
-                aria-hidden="true">
-                <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg></a>
+        <div class="sec-head">
+            <div>
+                <h2 id="campusTitle">{{ website_sections.home_gallery.content.title|default:"Across our campuses" }}</h2>
+                <p>{{ website_sections.home_gallery.content.subtitle|default:"Recent moments from each campus." }}</p>
+            </div>
+            <a class="link" href="{% url 'core:gallery' %}">{{ website_sections.home_gallery.content.link|default:"Full gallery" }} <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
+        </div>
+        <div class="kp-campus__tabs" role="group" aria-label="Choose a campus">
+            {% for c in campus_gallery %}<button type="button" class="kp-chip" data-campus-tab="{{ forloop.counter0 }}" aria-controls="campusPanel{{ forloop.counter0 }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">{{ c.branch.name }}</button>{% endfor %}
+        </div>
+        {% for c in campus_gallery %}
+        <ul class="kp-campus__grid{% if forloop.first %} is-on{% endif %}" id="campusPanel{{ forloop.counter0 }}" aria-label="{{ c.branch.name }} photos" data-count="{{ c.photos|length }}" data-campus-panel="{{ forloop.counter0 }}" {% if not forloop.first %}hidden{% endif %}>
+            {% for p in c.photos %}<li class="kp-shot"><img src="{{ p.image.url }}" alt="{{ p.title }}" loading="lazy" decoding="async"></li>{% endfor %}
+        </ul>
+        {% endfor %}
     </div>
-</section>{% endif %}
+</section>
+{% endif %}
 
-<section class="wisdom" aria-labelledby="wisdom-title" data-reveal {% if not website_sections.home_wisdom.is_visible %}hidden{% endif %}>
+<section class="wisdom" aria-labelledby="wisdom-title" {% if not website_sections.home_wisdom.is_visible %}hidden{% endif %}>
     <div class="wrap wisdom__grid">
         <div class="wisdom__copy">
-            <div class="wisdom__head">
-                <h2 id="wisdom-title">{{ website_sections.home_wisdom.content.title|default:"Wisdom Nugget" }}</h2>
-            </div>
+            <div class="wisdom__head"><h2 id="wisdom-title">{{ website_sections.home_wisdom.content.title|default:"Wisdom Nugget" }}</h2></div>
             <blockquote class="wisdom__quote">
                 <p>{{ website_sections.home_wisdom.content.body|default:"Society is not to teach you the way of life, the word of God is to teach you the way of life." }}</p>
                 <footer><strong>{{ website_sections.home_wisdom.content.author|default:"Gentle Donald" }}</strong><span>{{ website_sections.home_wisdom.content.author_title|default:"Lead Pastor, King's Portal Global" }}</span></footer>
@@ -243,100 +132,25 @@
     </div>
 </section>
 
-<section class="sec" data-reveal {% if not website_sections.home_ministries.is_visible %}hidden{% endif %}>
+<section class="sec kp-connect" aria-labelledby="connectTitle" {% if website_sections.home_connect and not website_sections.home_connect.is_visible %}hidden{% endif %}>
     <div class="wrap">
-        <div class="sec-head">
-            <div>
-                <h2>{{ website_sections.home_ministries.content.title|default:"Find your place to serve" }}</h2>
-                <p>{{ website_sections.home_ministries.content.subtitle|default:"Every ministry is a way to belong. Pick one and say hello." }}</p>
-            </div><a class="link" href="{% url 'core:ministries' %}">{{ website_sections.home_ministries.content.all_link|default:"All ministries" }} <svg class="i" viewBox="0 0 24 24"
-                    aria-hidden="true">
-                    <path d="M5 12h14M13 6l6 6-6 6" />
-                </svg></a>
+        <h2 id="connectTitle">{{ website_sections.home_connect.content.title|default:"Get connected" }}</h2>
+        <div class="kp-connect__grid">
+            <a class="kp-card kp-rv" href="{% url 'sermons:list' %}"><b>{{ website_sections.home_connect.content.watch_title|default:"Watch" }}</b><span>{% if sermons %}{{ sermons.0.title|truncatechars:60 }}{% else %}{{ website_sections.home_connect.content.watch_body|default:"Services and teaching on YouTube" }}{% endif %}</span></a>
+            <a class="kp-card kp-rv" href="{{ website_sections.home_connect.content.spotify_url|default:'https://open.spotify.com/show/23jf3uGbTVxbhuBUbfiR9f' }}" target="_blank" rel="noopener"><b>{{ website_sections.home_connect.content.listen_title|default:"Listen" }}</b><span>{{ website_sections.home_connect.content.listen_body|default:"Kings Portal Podcast on Spotify" }}</span></a>
+            <a class="kp-card kp-rv" href="{% url 'core:prayer' %}"><b>{{ website_sections.home_connect.content.prayer_title|default:"Prayer" }}</b><span>{{ website_sections.home_connect.content.prayer_body|default:"Send a prayer request" }}</span></a>
+            <a class="kp-card kp-rv" href="{% url 'core:locations' %}"><b>{{ website_sections.home_connect.content.visit_title|default:"Find a campus" }}</b><span>{{ website_sections.home_connect.content.visit_body|default:"Service times and directions" }}</span></a>
+            <a class="kp-card kp-rv" href="{% url 'core:contact' %}"><b>{{ website_sections.home_connect.content.shuttle_title|default:"Need a lift?" }}</b><span>{{ website_sections.home_connect.content.shuttle_body|default:"Ask us about the shuttle" }}</span></a>
+            <a class="kp-card kp-rv" href="{% url 'core:contact' %}"><b>{{ website_sections.home_connect.content.teens_title|default:"Teens" }}</b><span>{{ website_sections.home_connect.content.teens_body|default:"Ask about the Teens cell group" }}</span></a>
         </div>
-        <div class="tiles">
-            {% for m in ministries %}
-                <div class="tile ministry-card">
-                    {% include "website/_ministry-icon.html" %}
-                    <h3>{{ m.name }}</h3>
-                    <p class="ministry-summary">
-                        {{ m.description|default:"Get involved and serve with us."|truncatewords:16 }}
-                    </p>
-                    <a class="btn btn-o btn-s ministry-read-more"
-                       href="{% url 'core:ministry_detail' m.pk %}">
-                        {{ website_sections.home_ministries.content.read_link|default:"Read more" }} <span aria-hidden="true">→</span>
-                    </a>
-                </div>
-            {% empty %}
-                <div class="tile">
-                    <h3>{{ website_sections.home_ministries.content.empty_title|default:"Explore our ministries" }}</h3>
-                    <p>{{ website_sections.home_ministries.content.empty_text|default:"There is a place for you to belong and serve. Visit the ministries page to learn more." }}</p>
-                    <a class="btn btn-o btn-s ministry-read-more" href="{% url 'core:ministries' %}">
-                        {{ website_sections.home_ministries.content.empty_link|default:"View ministries" }}
-                    </a>
-                </div>
-            {% endfor %}
-        </div>
+        <ul class="kp-social" aria-label="{{ website_sections.home_connect.content.more_label|default:"More links" }}">
+            <li><a href="{{ website_sections.home_connect.content.youtube_url|default:'https://www.youtube.com/channel/UC_ZPT2rA26JsWdO-FnJUhQQ' }}" target="_blank" rel="noopener">YouTube</a></li>
+            <li><a href="{{ website_sections.home_connect.content.instagram_url|default:'https://www.instagram.com/kingsportal.global/' }}" target="_blank" rel="noopener">Instagram</a></li>
+            <li><a href="{{ website_sections.home_connect.content.spotify_url|default:'https://open.spotify.com/show/23jf3uGbTVxbhuBUbfiR9f' }}" target="_blank" rel="noopener">Spotify</a></li>
+            <li><a href="{% url 'core:praise' %}">{{ website_sections.home_connect.content.praise_link|default:"Praise reports" }}</a></li>
+            <li><a href="{% url 'core:give' %}">{{ website_sections.home_connect.content.give_link|default:"Give" }}</a></li>
+        </ul>
     </div>
 </section>
-
-<section class="sec alt" data-reveal {% if not website_sections.home_praise.is_visible %}hidden{% endif %}>
-    <div class="wrap">
-        <div class="sec-head">
-            <div>
-                <h2>{{ website_sections.home_praise.content.title|default:"God is still answering prayers" }}</h2>
-                <p>{{ website_sections.home_praise.content.subtitle|default:"Praise reports shared by our church family." }}</p>
-            </div><a class="link" href="{% url 'core:praise' %}">{{ website_sections.home_praise.content.all_link|default:"Read more praise reports" }} <svg class="i"
-                    viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M5 12h14M13 6l6 6-6 6" />
-                </svg></a>
-        </div>{% if praise %}<div class="quotes">{% for r in praise %}<div class="q">
-                <p>{{ r.story|truncatechars:220 }}</p><b>{{ r.author_name }}</b><span>{{ r.category }}</span>
-            </div>{% endfor %}</div>{% else %}<p class="lead">{{ website_sections.home_praise.content.empty_text|default:"Praise reports will appear here once they are shared." }}</p>
-        {% endif %}
-    </div>
-</section>
-
-<section class="sec" data-reveal {% if not website_sections.home_locations.is_visible %}hidden{% endif %}>
-    <div class="wrap split">
-        <div>
-            <h2>{{ website_sections.home_locations.content.title|default:"Find a KP Global near you" }}</h2>
-            <p class="lead" style="margin:16px 0 28px">{{ branch_total }} branch{{ branch_total|pluralize:",es" }} to welcome you. {{ website_sections.home_locations.content.body|default:"Find service times and directions for the one closest to you." }}</p>
-            <div class="cta" style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn btn-p"
-                    href="{% url 'core:locations' %}">{{ website_sections.home_locations.content.location_link|default:"Find a location" }} <svg class="i" viewBox="0 0 24 24"
-                        aria-hidden="true">
-                        <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0c0 5.4-6.5 11-6.5 11z" />
-                        <circle cx="12" cy="10" r="2.3" />
-                    </svg></a><a class="btn btn-o" href="{% url 'core:contact' %}" >{{ website_sections.home_locations.content.contact_link|default:"Contact us" }}</a></div>
-        </div>
-        <div class="pillars">{% for b in branches %}<div class="pillar"><span class="chip"><svg class="i"
-                        viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0c0 5.4-6.5 11-6.5 11z" />
-                        <circle cx="12" cy="10" r="2.3" />
-                    </svg></span>
-                <div>
-                    <h3>{{ b.name }}</h3>
-                    <p>{{ b.address }}{% if b.city %}, {{ b.city }}{% endif %}</p>
-                </div>
-            </div>{% endfor %}<a class="btn btn-o btn-s locations-all"
-                href="{% url 'core:locations' %}">{{ website_sections.home_locations.content.all_link|default:"View all locations" }} <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M5 12h14M13 6l6 6-6 6" />
-                </svg></a></div>
-    </div>
-</section>
-
-
-
-
-<section class="giveb dk sec" data-reveal {% if not website_sections.home_giving.is_visible %}hidden{% endif %}>
-    <div class="wrap">
-        <div>
-            <h2>{{ website_sections.home_giving.content.title|default:"Give towards what God is doing" }}</h2>
-            <p class="lead" style="margin:16px 0 28px">{{ website_sections.home_giving.content.subtitle|default:"Your generosity funds ministry, outreach and care for people in our community. Every gift counts." }}</p><a class="btn btn-p" href="{% url 'core:give' %}" >{{ website_sections.home_giving.content.cta|default:"Give now" }} <svg
-                    class="i" viewBox="0 0 24 24" aria-hidden="true">
-                    <rect x="3" y="9" width="18" height="12" rx="1" />
-                    <path d="M12 9v12M3 13h18M12 9c-4 0-5-5-2-5 2 0 2 3 2 5zM12 9c4 0 5-5 2-5-2 0-2 3-2 5z" />
-                </svg></a>
-        </div><img src="{% static 'site/logo.png' %}" alt="">
-    </div>
-</section>{% endblock %}
+{% endblock %}
+{% block extra_js %}<script src="{% static 'site/home.js' %}?v=concise-20261129"></script>{% endblock %}

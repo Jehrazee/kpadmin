@@ -75,18 +75,25 @@ class HomeView(Page):
 
         ctx.update(
             sermons=sermons,
-            events=sorted(upcoming_events, key=lambda event: event.start_at)[:4],
             weekly_events=public_events().filter(repeat=Event.Repeat.WEEKLY).order_by("start_at"),
             countdown_events=countdown_events,
             next_event=countdown_events[0] if countdown_events else None,
             site_timezone=settings.TIME_ZONE,
             devotional=todays_devotional(),
-            praise=PraiseReport.objects.filter(status="published")[:3],
-            branches=Branch.objects.filter(is_active=True)[:3],
-            branch_total=Branch.objects.filter(is_active=True).count(),
-            ministries=Ministry.objects.filter(is_active=True).select_related("branch")[:6],
+            campus_gallery=campus_gallery(),
         )
         return ctx
+
+
+def campus_gallery(per_campus=5):
+    """Up to `per_campus` newest photos for each active campus that has any (homepage gallery)."""
+    campuses = []
+    for branch in Branch.objects.filter(is_active=True).order_by("name"):
+        photos = list(GalleryImage.objects.filter(branch=branch).order_by("-uploaded_at", "-pk")[:per_campus])
+        if photos:
+            campuses.append({"branch": branch, "photos": photos})
+    campuses.sort(key=lambda c: -len(c["photos"]))  # fullest campus first; ties stay alphabetical
+    return campuses
 
 
 class AboutView(Page):
