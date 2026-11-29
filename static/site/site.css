@@ -559,8 +559,8 @@ details[open] > summary::after { transform: rotate(45deg) }
 .evangelism-number { padding-top: .24rem; color: var(--brand); font-size: .75rem; letter-spacing: .1em }
 .evangelism-values h3 { margin: 0 0 .25rem; color: var(--ink); font-size: clamp(1.25rem, 2vw, 1.65rem); font-weight: 600 }
 .evangelism-values p { margin: 0; max-width: 56ch; color: var(--muted); font-size: .96rem; line-height: 1.5 }
-.evangelism-scroll.has-scroll-motion .evangelism-copy h2, .evangelism-scroll.has-scroll-motion .evangelism-lede, .evangelism-scroll.has-scroll-motion .evangelism-values li { opacity: .14; transform: translateY(14px) }
-.evangelism-scroll.has-scroll-motion .is-revealed { opacity: 1; transform: none }
+.evangelism-scroll.has-scroll-motion .evangelism-copy h2, .evangelism-scroll.has-scroll-motion .evangelism-lede, .evangelism-scroll.has-scroll-motion .evangelism-values li { opacity: 0; transform: translateY(14px) }
+.evangelism-scroll.has-scroll-motion .evangelism-copy h2.is-revealed, .evangelism-scroll.has-scroll-motion .evangelism-lede.is-revealed, .evangelism-scroll.has-scroll-motion .evangelism-values li.is-revealed { opacity: 1; transform: none }
 .evangelism-scroll.has-scroll-motion .evangelism-values li.is-revealed { border-color: var(--brand) }
 .evangelism-scroll-hint { position: absolute; inset: auto 0 1.2rem; margin: 0; color: var(--muted); text-align: center; font-size: .75rem; letter-spacing: .12em; text-transform: uppercase }
 .evangelism-scroll-hint span { padding-left: .5rem; color: var(--brand) }

@@ -48,6 +48,7 @@
     var items = Array.prototype.slice.call(section.querySelectorAll('.evangelism-values li'));
     var heading = section.querySelector('#grace-gang-title');
     var lede = section.querySelector('.evangelism-lede');
+    var header = document.querySelector('.hdr');
     var desktop = window.matchMedia('(min-width: 900px) and (min-height: 650px)');
     var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     var ticking = false;
@@ -56,6 +57,7 @@
     function update() {
         ticking = false;
         if (!desktop.matches || reduced.matches) {
+            section.classList.remove('has-scroll-motion');
             section.style.setProperty('--ev-progress', '1');
             flame.style.setProperty('--ev-fill', '1');
             heading.classList.add('is-revealed');
@@ -63,8 +65,11 @@
             items.forEach(function (item) { item.classList.add('is-revealed'); });
             return;
         }
-        var distance = section.offsetHeight - stage.offsetHeight;
-        var progress = clamp((window.scrollY - section.offsetTop) / Math.max(1, distance));
+        section.classList.add('has-scroll-motion');
+        var distance = Math.max(1, section.offsetHeight - stage.offsetHeight);
+        var stickyTop = header ? header.getBoundingClientRect().height : 0;
+        var sectionTop = section.getBoundingClientRect().top;
+        var progress = clamp((stickyTop - sectionTop) / distance);
         section.style.setProperty('--ev-progress', progress.toFixed(3));
         flame.style.setProperty('--ev-fill', clamp((progress - 0.04) / 0.72).toFixed(3));
         heading.classList.toggle('is-revealed', progress > 0.025);
