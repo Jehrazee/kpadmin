@@ -90,6 +90,10 @@ urlpatterns = [
     path("notifications/<int:pk>/edit/", v.NotificationsAdmin.as_view(), name="notification_edit"),
     path("notifications/<int:pk>/delete/", v.NotificationDelete.as_view(), name="notification_delete"),
     path("settings/", v.SettingsView.as_view(), name="settings"),
+    path("settings/website-content/", v.WebsiteContentView.as_view(), name="website_content"),
+    path("gallery/", v.GalleryManagementView.as_view(), name="gallery_manage"),
+    path("gallery/bulk-delete/", v.GalleryImageBulkDeleteView.as_view(), name="gallery_bulk_delete"),
+    path("gallery/<int:pk>/delete/", v.GalleryImageDeleteView.as_view(), name="gallery_delete"),
     path("notes/", v.NoteListView.as_view(), name="notes"),
     path("notes/new/", v.NoteCreateView.as_view(), name="note-create"),
     path(

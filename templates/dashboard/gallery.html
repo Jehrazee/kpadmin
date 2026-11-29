@@ -1,0 +1,277 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Gallery{% endblock %}{% block crumb %}Gallery{% endblock %}
+{% block content %}
+<div class="ph"><div><h1>Gallery Management</h1><div class="sub">Upload and organize church photos by type and location.</div></div><div class="acts"><a class="btn" href="{% url 'core:gallery' %}" target="_blank" rel="noopener"><span data-i="globe"></span>View public gallery</a></div></div>
+<div class="stats s3 gallery-stats"><div class="card st"><div class="h"><span class="chip" data-i="stories"></span>Total photos</div><div class="n">{{ total_photos }}</div></div><div class="card st"><div class="h"><span class="chip" data-i="clip"></span>Photo types</div><div class="n">{{ photo_type_count }}</div></div><div class="card st"><div class="h"><span class="chip" data-i="branch"></span>Locations represented</div><div class="n">{{ photo_location_count }}</div></div></div>
+<section class="card gallery-upload-card" id="upload">
+    <div class="gallery-section-heading"><div><h2>Upload photos</h2><p class="s">Choose a category and location, then select up to 30 images.</p></div><span class="tag">Bulk upload</span></div>
+    <form id="galleryUploadForm" method="post" enctype="multipart/form-data" action="{% url 'church:gallery_manage' %}">
+        {% csrf_token %}
+        <div class="f wide gallery-upload-fields">
+            {% for field in form %}{% include "dashboard/_field.html" %}{% endfor %}
+        </div>
+        <label class="gallery-file-picker" for="galleryFiles"><span class="gallery-file-icon" data-i="plus"></span><b>Select photos</b><span>JPG, PNG, WebP or iPhone HEIC. Large images are compressed in your browser before upload.</span><input id="galleryFiles" type="file" name="images" accept="image/*,.heic,.heif,image/heic,image/heif" multiple required></label>
+        <div id="galleryPreviews" class="gallery-preview-grid" aria-live="polite"></div>
+        <div class="gallery-upload-footer"><p id="galleryUploadStatus" class="gallery-upload-status" role="status">Choose images to preview them here.</p><button id="galleryUploadButton" class="btn p" type="submit">Upload selected photos</button></div>
+    </form>
+</section>
+
+<div class="gallery-list-heading">
+    <div><h2>Uploaded photos</h2><div class="sub">{{ total_photos }} photo{{ total_photos|pluralize }} in the gallery{% if page_obj.paginator.num_pages > 1 %} · page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}{% endif %}</div></div>
+    {% if page_obj.paginator.count %}
+    <div class="gallery-selection">
+        <label class="gallery-select-all"><input type="checkbox" id="gallerySelectAll"> Select all on this page</label>
+        <button class="btn s d" type="submit" form="galleryBulkForm" id="galleryBulkDelete">Delete selected</button>
+    </div>
+    {% endif %}
+</div>
+<form id="galleryBulkForm" method="post" action="{% url 'church:gallery_bulk_delete' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"></form>
+<form class="toolbar gallery-toolbar" method="get"><select class="fs" name="type" aria-label="Filter by photo type"><option value="">All types</option>{% for value,label in gallery_categories %}<option value="{{ value }}"{% if selected_type == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select><select class="fs" name="branch" aria-label="Filter by location"><option value="">All locations</option>{% for branch in branches %}<option value="{{ branch.pk }}"{% if selected_branch == branch.pk|stringformat:"s" %} selected{% endif %}>{{ branch.name }}</option>{% endfor %}</select><input class="q" type="search" name="q" value="{{ query }}" placeholder="Search title or location…" aria-label="Search gallery photos"><button class="btn p" type="submit">Filter</button>{% if selected_type or selected_branch or query %}<a class="btn" href="{% url 'church:gallery_manage' %}">Clear</a>{% endif %}</form>
+<div class="gallery-managed-grid">
+    {% for photo in images %}
+    <article class="card gallery-managed-card">
+        <div class="gallery-card-media">
+            <img src="{{ photo.image.url }}" alt="{{ photo.title }}" loading="lazy">
+            <input class="gallery-select" type="checkbox" name="ids" value="{{ photo.pk }}" form="galleryBulkForm" aria-label="Select {{ photo.title }}">
+            <button class="gallery-preview-trigger" type="button" data-full="{{ photo.image.url }}" data-title="{{ photo.title }}" data-meta="{{ photo.get_category_display }} · {% if photo.branch %}{{ photo.branch.name }}{% else %}All locations{% endif %}" data-date="{{ photo.uploaded_at|date:'j M Y, g:i a' }}" data-iso="{{ photo.uploaded_at|date:'c' }}" data-delete-url="{% url 'church:gallery_delete' photo.pk %}" aria-label="Preview {{ photo.title }}"></button>
+        </div>
+        <div class="gallery-managed-copy"><h3>{{ photo.title }}</h3><p>{{ photo.get_category_display }} · {% if photo.branch %}{{ photo.branch.name }}{% else %}All locations{% endif %}</p><time datetime="{{ photo.uploaded_at|date:'c' }}">{{ photo.uploaded_at|date:"j M Y, g:i a" }}</time></div>
+        <form method="post" action="{% url 'church:gallery_delete' photo.pk %}" onsubmit="return confirm('Delete this photo from the gallery?')">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn s d gallery-delete" type="submit" aria-label="Delete {{ photo.title }}" title="Delete photo"><span data-i="trash"></span>Delete</button></form>
+    </article>
+    {% empty %}<div class="card gallery-list-empty"><div class="empty"><b>No photos match this view</b>{% if selected_type or selected_branch or query %}Clear the filters or upload new photos with the form above.{% else %}Upload the first church photo using the form above.{% endif %}</div></div>{% endfor %}
+</div>
+{% if page_obj.has_other_pages %}
+<nav class="pager" aria-label="Gallery pages">
+    <span class="pager-info">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    <div class="pager-links">
+        {% if page_obj.has_previous %}<a class="btn s" href="{% querystring page=page_obj.previous_page_number %}" rel="prev">Previous</a>{% endif %}
+        {% for num in page_obj.paginator.page_range %}{% if num == page_obj.number %}<span class="pager-current" aria-current="page">{{ num }}</span>{% elif num > page_obj.number|add:"-3" and num < page_obj.number|add:"3" %}<a class="btn s" href="{% querystring page=num %}">{{ num }}</a>{% endif %}{% endfor %}
+        {% if page_obj.has_next %}<a class="btn s" href="{% querystring page=page_obj.next_page_number %}" rel="next">Next</a>{% endif %}
+    </div>
+</nav>
+{% endif %}
+<dialog id="galleryPreview" class="gallery-preview-dialog" aria-labelledby="galleryPreviewTitle">
+    <div class="dh2"><div><h2 id="galleryPreviewTitle"></h2><p id="galleryPreviewMeta"></p></div><button class="ib sm" type="button" id="galleryPreviewClose" aria-label="Close preview"><span data-i="x"></span></button></div>
+    <img id="galleryPreviewImage" alt="">
+    <time id="galleryPreviewDate"></time>
+    <form id="galleryPreviewDeleteForm" method="post" action="" onsubmit="return confirm('Delete this photo from the gallery?')">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button class="btn s d" type="submit"><span data-i="trash"></span>Delete photo</button>
+    </form>
+</dialog>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function () {
+    var form = document.getElementById('galleryUploadForm');
+    var input = document.getElementById('galleryFiles');
+    var previews = document.getElementById('galleryPreviews');
+    var status = document.getElementById('galleryUploadStatus');
+    var button = document.getElementById('galleryUploadButton');
+    if (!form || !input) return;
+    var selected = [];
+    var previewUrls = [];
+    var busy = false;
+    var prepared = false;
+
+    function setInputFiles(files) {
+        var transfer = new DataTransfer();
+        files.forEach(function (file) { transfer.items.add(file); });
+        input.files = transfer.files;
+    }
+
+    function renderPreviews() {
+        previewUrls.forEach(function (url) { URL.revokeObjectURL(url); });
+        previewUrls = [];
+        previews.replaceChildren();
+        selected.forEach(function (file, index) {
+            var card = document.createElement('div');
+            card.className = 'card gallery-preview-card';
+            var image = document.createElement('img');
+            image.src = URL.createObjectURL(file);
+            previewUrls.push(image.src);
+            image.alt = file.name;
+            var copy = document.createElement('div');
+            copy.className = 'gallery-preview-copy';
+            image.addEventListener('error', function () {
+                image.remove();
+                var fallback = document.createElement('span');
+                fallback.className = 'gallery-preview-fallback';
+                fallback.innerHTML = (window.kpIcon ? window.kpIcon('file') : '') + '<b>Preview unavailable</b><small>HEIC is converted on upload</small>';
+                card.insertBefore(fallback, copy);
+            });
+            var remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'gallery-preview-remove';
+            remove.textContent = 'Remove';
+            remove.setAttribute('aria-label', 'Remove ' + file.name);
+            remove.addEventListener('click', function () {
+                selected.splice(index, 1);
+                setInputFiles(selected);
+                renderPreviews();
+            });
+            copy.append(remove);
+            card.append(image, copy);
+            previews.appendChild(card);
+        });
+        status.textContent = selected.length
+            ? selected.length + ' photo' + (selected.length === 1 ? '' : 's') + ' selected. Remove any card before upload.'
+            : 'Choose images to preview them here.';
+    }
+
+    input.addEventListener('change', function () {
+        selected = Array.from(input.files || []);
+        if (selected.length > 30) {
+            selected = selected.slice(0, 30);
+            setInputFiles(selected);
+            status.textContent = 'The upload limit is 30 photos at a time. The first 30 are selected.';
+        }
+        prepared = false;
+        renderPreviews();
+    });
+
+    /* Compress large photos in the browser. Files the browser cannot decode (HEIC in
+       Chrome/Firefox) are passed through unchanged and converted on the server. */
+    var COMPRESS_MIN_BYTES = 480 * 1024;
+    var COMPRESS_MAX_EDGE = 1920;
+    var COMPRESS_QUALITY = 0.84;
+
+    function compressImage(file) {
+        if (file.size <= COMPRESS_MIN_BYTES || typeof createImageBitmap !== 'function') {
+            return Promise.resolve(file);
+        }
+        return createImageBitmap(file).then(function (bitmap) {
+            var scale = Math.min(1, COMPRESS_MAX_EDGE / Math.max(bitmap.width, bitmap.height));
+            var canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+            canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+            var context = canvas.getContext('2d', { alpha: false });
+            context.fillStyle = '#ffffff';
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+            bitmap.close();
+            return new Promise(function (resolve) {
+                canvas.toBlob(function (blob) {
+                    if (!blob || blob.size >= file.size) { resolve(file); return; }
+                    var filename = file.name.replace(/\.[^.]+$/, '') + '.jpg';
+                    resolve(new File([blob], filename, { type: 'image/jpeg', lastModified: file.lastModified }));
+                }, 'image/jpeg', COMPRESS_QUALITY);
+            });
+        }).catch(function () {
+            return file;  // e.g. HEIC on a browser without HEIF decoding
+        });
+    }
+
+    function formatBytes(bytes) {
+        if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+        return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+    }
+
+    form.addEventListener('submit', async function (event) {
+        if (prepared) return;
+        event.preventDefault();
+        if (busy) return;
+        if (!selected.length) { status.textContent = 'Choose at least one photo.'; return; }
+        busy = true;
+        button.disabled = true;
+        form.setAttribute('aria-busy', 'true');
+        status.textContent = 'Optimising photos before upload…';
+        var before = selected.reduce(function (sum, file) { return sum + file.size; }, 0);
+        try {
+            var compressed = await Promise.all(selected.map(compressImage));
+            var after = compressed.reduce(function (sum, file) { return sum + file.size; }, 0);
+            selected = compressed;
+            setInputFiles(compressed);
+            prepared = true;
+            var saved = before - after;
+            var detail = saved > 1024 ? ' · ' + formatBytes(before) + ' → ' + formatBytes(after) : '';
+            status.textContent = 'Uploading ' + compressed.length + ' photo' + (compressed.length === 1 ? '' : 's') + detail + '…';
+            form.requestSubmit();
+        } catch (error) {
+            status.textContent = error.message || 'Photo compression failed. Please choose the images again.';
+            busy = false;
+            button.disabled = false;
+            form.removeAttribute('aria-busy');
+        }
+    });
+})();
+</script>
+<script>
+/* Selection + bulk delete for the uploaded-photo grid. */
+(function () {
+    var bulkForm = document.getElementById('galleryBulkForm');
+    var selectAll = document.getElementById('gallerySelectAll');
+    var bulkButton = document.getElementById('galleryBulkDelete');
+    var boxes = Array.prototype.slice.call(document.querySelectorAll('.gallery-select'));
+    if (!bulkForm || !boxes.length) return;
+
+    function checkedCount() {
+        return boxes.filter(function (box) { return box.checked; }).length;
+    }
+
+    function sync() {
+        var count = checkedCount();
+        boxes.forEach(function (box) {
+            var card = box.closest('.gallery-managed-card');
+            if (card) card.classList.toggle('is-selected', box.checked);
+        });
+        if (bulkButton) {
+            bulkButton.disabled = count === 0;
+            bulkButton.textContent = count ? 'Delete selected (' + count + ')' : 'Delete selected';
+        }
+        if (selectAll) {
+            selectAll.checked = count > 0 && count === boxes.length;
+            selectAll.indeterminate = count > 0 && count < boxes.length;
+        }
+    }
+
+    boxes.forEach(function (box) { box.addEventListener('change', sync); });
+    if (selectAll) {
+        selectAll.addEventListener('change', function () {
+            boxes.forEach(function (box) { box.checked = selectAll.checked; });
+            sync();
+        });
+    }
+    bulkForm.addEventListener('submit', function (event) {
+        var count = checkedCount();
+        if (!count) { event.preventDefault(); return; }
+        if (!window.confirm('Delete ' + count + ' selected photo' + (count === 1 ? '' : 's') + '? This cannot be undone.')) {
+            event.preventDefault();
+        }
+    });
+    sync();
+})();
+</script>
+<script>
+/* Full-size preview dialog for uploaded photos. */
+(function () {
+    var dialog = document.getElementById('galleryPreview');
+    if (!dialog || typeof dialog.showModal !== 'function') return;
+    var image = document.getElementById('galleryPreviewImage');
+    var heading = document.getElementById('galleryPreviewTitle');
+    var meta = document.getElementById('galleryPreviewMeta');
+    var date = document.getElementById('galleryPreviewDate');
+    var close = document.getElementById('galleryPreviewClose');
+    var deleteForm = document.getElementById('galleryPreviewDeleteForm');
+    if (!image || !heading || !meta || !date || !close) return;
+
+    document.querySelectorAll('.gallery-preview-trigger').forEach(function (trigger) {
+        trigger.addEventListener('click', function () {
+            image.src = trigger.dataset.full || '';
+            image.alt = trigger.dataset.title || '';
+            heading.textContent = trigger.dataset.title || '';
+            meta.textContent = trigger.dataset.meta || '';
+            date.textContent = trigger.dataset.date || '';
+            if (trigger.dataset.iso) date.setAttribute('datetime', trigger.dataset.iso);
+            if (deleteForm && trigger.dataset.deleteUrl) deleteForm.setAttribute('action', trigger.dataset.deleteUrl);
+            dialog.showModal();
+        });
+    });
+    close.addEventListener('click', function () { dialog.close(); });
+    dialog.addEventListener('click', function (event) {
+        if (event.target === dialog) dialog.close();
+    });
+})();
+</script>
+{% endblock %}

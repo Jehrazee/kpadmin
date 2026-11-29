@@ -65,6 +65,7 @@ def dashboard_nav(request):
                         None,
                         "events",
                     ),
+                    ("church:gallery_manage", "Gallery", "stories", None, "gallery"),
                     ("church:rotas", "Service Rotas", "events", None, "rotas"),
                     (
                         "church:prayer_requests",

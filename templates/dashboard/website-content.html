@@ -1,0 +1,19 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Website sections{% endblock %}{% block crumb %}Website sections{% endblock %}
+{% block content %}
+<div class="ph"><div><h1>Website sections</h1><div class="sub">Edit the text and subtitles shown in each section, or hide a section.</div></div></div>
+{% for section in sections %}
+<form class="card" method="post" style="max-width:900px;margin-bottom:18px">
+    {% csrf_token %}<input type="hidden" name="section_id" value="{{ section.pk }}">
+    <div class="f wide">
+        <h2>{{ section.get_page_display }} · {{ section.label }}</h2>
+        <label>Section name<input type="text" name="label" maxlength="120" value="{{ section.label }}"></label>
+        <label><input type="checkbox" name="is_visible"{% if section.is_visible %} checked{% endif %}> Show this section</label>
+        {% for key, label, value in section.content_fields %}
+            <label>{{ label }}{% if value|length > 100 %}<textarea name="content_{{ key }}" rows="3">{{ value }}</textarea>{% else %}<input type="text" name="content_{{ key }}" value="{{ value }}">{% endif %}</label>
+        {% empty %}<p>This section has no editable copy fields. You can still hide or show it.</p>{% endfor %}
+        <button class="btn p" type="submit" style="justify-self:start">Save section</button>
+    </div>
+</form>
+{% empty %}<p>No page sections are configured yet. Apply database migrations first.</p>{% endfor %}
+{% endblock %}

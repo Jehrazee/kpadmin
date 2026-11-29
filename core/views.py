@@ -10,7 +10,7 @@ from django.utils import timezone
 from django.views import View
 from django.views.generic import TemplateView
 
-from church.models import Branch, Devotional, Event, Ministry, PraiseReport, Pastor
+from church.models import Branch, Devotional, Event, GalleryImage, Ministry, PraiseReport, Pastor
 from sermons.views import overlay_notes
 from sermons.youtube import get_service
 
@@ -102,6 +102,17 @@ class AboutView(Page):
 class GalleryView(Page):
     template_name = "website/gallery.html"
     nav = "gallery"
+
+    def get_context_data(self, **kw):
+        ctx = super().get_context_data(**kw)
+        # The whole gallery is rendered once; category / location / search filters and
+        # the progressive reveal run client-side so filtering never reloads the page.
+        ctx.update(
+            photos=GalleryImage.objects.select_related("branch").order_by("-uploaded_at", "-pk"),
+            branches=Branch.objects.order_by("name"),
+            gallery_categories=GalleryImage.Category.choices,
+        )
+        return ctx
 
 
 class GiveView(Page):

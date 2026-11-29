@@ -2,12 +2,13 @@ from datetime import timedelta
 from threading import Thread
 
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import close_old_connections, transaction
 from django.db.models import Q
 from django.http import Http404
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.contrib.auth.password_validation import validate_password
-from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import mixins, permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -24,7 +25,8 @@ from accounts.access import branches_for, member_branch_ids, scope_to_branches
 from bible.models import BibleTranslation
 from church import services
 from church.models import (Announcement, Branch, Devotional, Event, Member, Notification, NotificationRead,
-                           PrayerRequest, WorkerApplication, WorkerAssignment, Story, Note, Rota, Pastor)
+                           PrayerRequest, WorkerApplication, WorkerAssignment, Story, Note, Rota, Pastor, GalleryImage)
+from church.gallery import resolve_gallery_branch, save_gallery_image
 from church.views import DevotionalDetail
 from core.models import SiteSettings
 from sermons.views import overlay_notes
@@ -33,7 +35,7 @@ from sermons.youtube import get_service
 from . import serializers as s
 from .filters import AnnouncementFilter, ApplicationFilter, EventFilter, MemberFilter
 from .pagination import StandardPagination
-from .permissions import IsStaffRole, ReadAnyWriteStaff, ReadAnyWriteSuper
+from .permissions import IsStaffRole, IsSuperAdmin, ReadAnyWriteStaff, ReadAnyWriteSuper
 from .serializers import NoteSerializer
 
 User = get_user_model()
@@ -51,7 +53,7 @@ class ApiRoot(APIView):
                  "prayer-requests/", "site/", "dashboard/", "ministries/", "praise-reports/", "stories/", "notes/",
                  "push-tokens/register/", "admin/users/", "admin/prayer-requests/", "admin/giving/",
                  "admin/settings/", "admin/bible/", "admin/sermons/", "admin/notifications/", "admin/push/devices/",
-                 "admin/push/recipients/", "admin/push/send/"]
+                 "admin/push/recipients/", "admin/push/send/", "gallery/"]
         return Response({n.strip("/").replace("/", "_"): base + n for n in names})
 
 
@@ -621,6 +623,110 @@ class SiteInfoView(APIView):
         return Response({"church_name": cfg.church_name, "tagline": cfg.tagline, "contact_email": cfg.contact_email,
                          "contact_phone": cfg.contact_phone, "address": cfg.address,
                          "give_instructions": cfg.give_instructions})
+
+
+class GalleryAPI(APIView):
+    """Public gallery reads; super-admin authenticated bulk writes."""
+
+    def get_permissions(self):
+        if self.request.method == "GET":
+            return [permissions.AllowAny()]
+        return [permissions.IsAuthenticated(), IsSuperAdmin()]
+
+    @staticmethod
+    def photo_data(photo, request):
+        return {
+            "id": photo.pk,
+            "title": photo.title,
+            "category": photo.category,
+            "category_label": photo.get_category_display(),
+            "branch": photo.branch_id,
+            "branch_name": photo.branch.name if photo.branch_id else None,
+            "image": request.build_absolute_uri(photo.image.url),
+            "uploaded_at": photo.uploaded_at.isoformat(),
+        }
+
+    @staticmethod
+    def resolve_branch(data):
+        """Accept a numeric branch id or a branch name from branch_id/branch/branch_name."""
+        raw_id = data.get("branch_id")
+        raw = data.get("branch_name") or data.get("branch")
+        candidate = raw_id if raw_id not in (None, "") else raw
+        if candidate in (None, ""):
+            return None, None
+        text = str(candidate).strip()
+        if not text:
+            return None, None
+        if text.isdigit():
+            branch = Branch.objects.filter(pk=int(text)).first()
+            if branch is None:
+                return None, {"branch": [f"No church branch with id {text}."]}
+            return branch, None
+        try:
+            return resolve_gallery_branch(text), None
+        except DjangoValidationError as exc:
+            detail = exc.message_dict if hasattr(exc, "message_dict") else {"branch": exc.messages}
+            return None, detail
+
+    def get(self, request):
+        photos = GalleryImage.objects.select_related("branch").order_by("-uploaded_at", "-pk")
+        category = (request.query_params.get("type") or "").strip().lower()
+        branch_id = request.query_params.get("branch") or request.query_params.get("branch_id")
+        if category and category != "all" and category not in GalleryImage.Category.values:
+            return Response({"type": ["Choose a valid gallery category."]}, status=status.HTTP_400_BAD_REQUEST)
+        if category and category != "all":
+            photos = photos.filter(category=category)
+        if branch_id:
+            if not branch_id.isdigit():
+                return Response({"branch": ["Use a numeric branch id."]}, status=status.HTTP_400_BAD_REQUEST)
+            photos = photos.filter(branch_id=branch_id)
+        return Response({"results": [self.photo_data(photo, request) for photo in photos]})
+
+    def post(self, request):
+        data = request.data if hasattr(request.data, "get") else {}
+        category = str(data.get("category", "")).strip().lower()
+        if category not in GalleryImage.Category.values:
+            return Response({"category": ["Choose a valid gallery category."]}, status=status.HTTP_400_BAD_REQUEST)
+        branch, branch_error = self.resolve_branch(data)
+        if branch_error:
+            return Response(branch_error, status=status.HTTP_400_BAD_REQUEST)
+
+        uploads = request.FILES.getlist("images")
+        if not uploads and request.FILES.get("image"):
+            uploads = [request.FILES["image"]]
+        if not uploads:
+            return Response({"images": ["Upload at least one image."]}, status=status.HTTP_400_BAD_REQUEST)
+        if len(uploads) > 30:
+            return Response({"images": ["Upload up to 30 photos at a time."]}, status=status.HTTP_400_BAD_REQUEST)
+        if sum(upload.size for upload in uploads) > 80 * 1024 * 1024:
+            return Response({"images": ["The selected photos exceed the 80 MB total upload limit."]},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        title = str(data.get("title") or "").strip()
+        prepared = []
+        try:
+            for upload in uploads:
+                prepared.append(save_gallery_image(
+                    upload, title=title or upload.name.replace("\\", "/").rsplit("/", 1)[-1].rsplit(".", 1)[0],
+                    category=category, branch=branch,
+                ))
+        except DjangoValidationError as exc:
+            return Response({"images": exc.messages}, status=status.HTTP_400_BAD_REQUEST)
+        with transaction.atomic():
+            for photo in prepared:
+                photo.save()
+        return Response({"results": [self.photo_data(photo, request) for photo in prepared]},
+                        status=status.HTTP_201_CREATED)
+
+
+class GalleryAPIDetail(APIView):
+    permission_classes = [permissions.IsAuthenticated, IsSuperAdmin]
+
+    def delete(self, request, pk):
+        photo = get_object_or_404(GalleryImage, pk=pk)
+        photo.image.delete(save=False)
+        photo.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class StoryViewSet(viewsets.ModelViewSet):

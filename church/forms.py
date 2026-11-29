@@ -8,7 +8,8 @@ from push_notifications.models import DevicePushToken
 
 from . import services
 from .models import (Announcement, Branch, Devotional, Event, GivingRecord, Member, Ministry,
-                     Notification, PraiseReport, Story, WorkerApplication, WorkerAssignment, Note, Rota, RotaPosition, Pastor)
+                     Notification, PraiseReport, Story, WorkerApplication, WorkerAssignment, Note, Rota, RotaPosition, Pastor,
+                     GalleryImage)
 
 User = get_user_model()
 
@@ -85,6 +86,13 @@ class BranchForm(ScopedForm):
         if commit:
             services.sync_branch_admin_roles(branch, previous)
         return branch
+
+
+class GalleryUploadForm(forms.Form):
+    category = forms.ChoiceField(choices=GalleryImage.Category.choices)
+    branch = forms.ModelChoiceField(
+        queryset=Branch.objects.all(), required=False, empty_label="All locations"
+    )
 
 
 class MemberForm(ScopedForm):

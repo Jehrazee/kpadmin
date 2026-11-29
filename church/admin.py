@@ -46,6 +46,14 @@ class EventAdmin(admin.ModelAdmin):
     search_fields = ("title",)
 
 
+@admin.register(models.GalleryImage)
+class GalleryImageAdmin(admin.ModelAdmin):
+    list_display = ("title", "category", "branch", "uploaded_at")
+    list_filter = ("category", "branch", "uploaded_at")
+    search_fields = ("title", "branch__name")
+    readonly_fields = ("uploaded_at",)
+
+
 @admin.register(models.Announcement)
 class AnnouncementAdmin(admin.ModelAdmin):
     list_display = ("title", "branch", "is_published", "publish_at", "is_pinned")

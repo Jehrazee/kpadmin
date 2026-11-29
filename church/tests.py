@@ -1,6 +1,8 @@
 import json
 import shutil
 import tempfile
+from io import BytesIO
+from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -10,7 +12,8 @@ from django.utils import timezone
 
 from bible.models import BibleTranslation
 from church import services
-from church.models import (Announcement, Branch, Event, Member, WorkerApplication, WorkerAssignment)
+from church.models import (Announcement, Branch, Event, GalleryImage, Member, WorkerApplication, WorkerAssignment)
+from church.storage import StoryMediaCloudinaryStorage
 from church.tests_helpers import make_branch, make_user
 
 User = get_user_model()
@@ -255,3 +258,75 @@ class BibleTests(BaseCase):
         self.client.force_login(self.sa)
         self.upload()
         self.assertEqual(BibleTranslation.objects.count(), 0)
+
+
+class GalleryTests(BaseCase):
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.sa)
+
+    def make_photo(self, title="Photo", category="worship"):
+        photo = GalleryImage(title=title, category=category, branch=self.b1)
+        photo.image.name = "gallery/" + title.lower().replace(" ", "-") + ".jpg"
+        photo.save()
+        return photo
+
+    def test_heic_upload_is_converted_to_jpeg(self):
+        from PIL import Image
+        from church.gallery import save_gallery_image
+
+        try:
+            from pillow_heif import register_heif_opener
+        except ImportError:
+            self.skipTest("pillow-heif is not installed")
+        register_heif_opener()
+
+        buffer = BytesIO()
+        Image.new("RGB", (1600, 1200), "orange").save(buffer, format="HEIF")
+        upload = SimpleUploadedFile("iphone.heic", buffer.getvalue(), content_type="image/heic")
+        item = save_gallery_image(upload, title="iPhone photo", category="worship")
+
+        with Image.open(BytesIO(item.image.read())) as saved:
+            self.assertEqual(saved.format, "JPEG")
+            self.assertLessEqual(max(saved.size), 2000)
+
+    def test_gallery_page_is_paginated(self):
+        for index in range(16):
+            self.make_photo(f"Photo {index}")
+        first = self.client.get(reverse("church:gallery_manage"))
+        self.assertEqual(len(first.context["images"]), 15)
+        self.assertContains(first, "page 1 of 2")
+        second = self.client.get(reverse("church:gallery_manage"), {"page": 2})
+        self.assertEqual(len(second.context["images"]), 1)
+
+    def test_bulk_delete_removes_only_selected_photos(self):
+        photos = [self.make_photo(f"Photo {index}") for index in range(3)]
+        with mock.patch.object(StoryMediaCloudinaryStorage, "delete", return_value=True):
+            response = self.client.post(
+                reverse("church:gallery_bulk_delete"), {"ids": [photos[0].pk, photos[1].pk]}
+            )
+        self.assertRedirects(response, reverse("church:gallery_manage"), fetch_redirect_response=False)
+        self.assertEqual(GalleryImage.objects.count(), 1)
+        self.assertTrue(GalleryImage.objects.filter(pk=photos[2].pk).exists())
+
+    def test_bulk_delete_without_selection_keeps_photos(self):
+        self.make_photo()
+        response = self.client.post(reverse("church:gallery_bulk_delete"), {"ids": []})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(GalleryImage.objects.count(), 1)
+
+    def test_single_delete_returns_to_filtered_page(self):
+        photo = self.make_photo()
+        url = reverse("church:gallery_manage") + "?type=worship&page=1"
+        with mock.patch.object(StoryMediaCloudinaryStorage, "delete", return_value=True):
+            response = self.client.post(reverse("church:gallery_delete", args=[photo.pk]), {"next": url})
+        self.assertRedirects(response, url, fetch_redirect_response=False)
+
+    def test_public_gallery_renders_photos_for_client_side_filters(self):
+        worship = self.make_photo("Sunday worship", "worship")
+        events = self.make_photo("Harvest night", "events")
+        response = self.client.get(reverse("core:gallery"))
+        self.assertContains(response, 'data-f="worship"')
+        self.assertContains(response, worship.title)
+        self.assertContains(response, events.title)
+        self.assertContains(response, f'data-branch="{self.b1.pk}"')

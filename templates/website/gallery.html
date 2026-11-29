@@ -1,7 +1,38 @@
 {% extends "website/base.html" %}{% load static %}
 {% block title %}Gallery · KP Global{% endblock %}
-{% block description %}Photos from KP Global church life.{% endblock %}
-{% block content %}<section class="phero dk"><div class="wrap"><div class="crumbs"><a href="{% url 'core:home' %}">Home</a><span>/</span><span>Gallery</span></div><h1>Gallery</h1><p class="lead">Moments from worship, outreach, youth and life together.</p></div></section>
-<section class="sec"><div class="wrap"><div class="filters" data-filters="#gal"><button class="fchip on" data-f="all">All</button><button class="fchip" data-f="worship">Worship</button><button class="fchip" data-f="youth">Youth</button><button class="fchip" data-f="outreach">Outreach</button><button class="fchip" data-f="events">Events</button></div>
-<div><!-- To use real photos, add data-img="photos/name.jpg" to any .art element below. -->
-<div class="gal" id="gal"><button class="gi" type="button" data-c="worship" data-t="Sunday worship" data-d="Worship" aria-label="Open photo: Sunday worship"><div class="art a0" style="--ar:4/3"></div><span class="cap">Sunday worship</span></button><button class="gi" type="button" data-c="youth" data-t="Youth night" data-d="Youth" aria-label="Open photo: Youth night"><div class="art a1" style="--ar:3/4"></div><span class="cap">Youth night</span></button><button class="gi" type="button" data-c="outreach" data-t="Community outreach" data-d="Outreach" aria-label="Open photo: Community outreach"><div class="art a2" style="--ar:1/1"></div><span class="cap">Community outreach</span></button><button class="gi" type="button" data-c="worship" data-t="Choir in rehearsal" data-d="Worship" aria-label="Open photo: Choir in rehearsal"><div class="art a3" style="--ar:4/5"></div><span class="cap">Choir in rehearsal</span></button><button class="gi" type="button" data-c="events" data-t="Thanksgiving Sunday" data-d="Events" aria-label="Open photo: Thanksgiving Sunday"><div class="art a4" style="--ar:16/10"></div><span class="cap">Thanksgiving Sunday</span></button><button class="gi" type="button" data-c="events" data-t="Children’s church" data-d="Families" aria-label="Open photo: Children’s church"><div class="art a5" style="--ar:1/1"></div><span class="cap">Children’s church</span></button><button class="gi" type="button" data-c="worship" data-t="Prayer night" data-d="Worship" aria-label="Open photo: Prayer night"><div class="art a6" style="--ar:3/4"></div><span class="cap">Prayer night</span></button><button class="gi" type="button" data-c="outreach" data-t="Food drive" data-d="Outreach" aria-label="Open photo: Food drive"><div class="art a7" style="--ar:4/3"></div><span class="cap">Food drive</span></button><button class="gi" type="button" data-c="youth" data-t="Youth camp" data-d="Youth" aria-label="Open photo: Youth camp"><div class="art a8" style="--ar:16/10"></div><span class="cap">Youth camp</span></button><button class="gi" type="button" data-c="events" data-t="Marriage seminar" data-d="Events" aria-label="Open photo: Marriage seminar"><div class="art a9" style="--ar:4/5"></div><span class="cap">Marriage seminar</span></button><button class="gi" type="button" data-c="events" data-t="Baptism day" data-d="Events" aria-label="Open photo: Baptism day"><div class="art a10" style="--ar:1/1"></div><span class="cap">Baptism day</span></button><button class="gi" type="button" data-c="outreach" data-t="Street evangelism" data-d="Outreach" aria-label="Open photo: Street evangelism"><div class="art a11" style="--ar:3/4"></div><span class="cap">Street evangelism</span></button></div><p class="empty" hidden>No photos in this category yet.</p></div></div></section>{% endblock %}
+{% block description %}Photos from KP Global worship, events and church life.{% endblock %}
+{% block content %}
+<section class="phero dk"><div class="wrap"><div class="crumbs"><a href="{% url 'core:home' %}">Home</a><span>/</span><span>Gallery</span></div><h1>Gallery</h1><p class="lead">Moments from worship, outreach, youth and life together.</p></div></section>
+<section class="sec"><div class="wrap">
+    <div class="gallery-toolbar">
+        <div class="filters gallery-types" id="galleryFilters" role="group" aria-label="Filter by photo type">
+            <button class="fchip on" type="button" data-f="all" aria-pressed="true">All</button>
+            {% for value, label in gallery_categories %}<button class="fchip" type="button" data-f="{{ value }}" aria-pressed="false">{{ label }}</button>{% endfor %}
+        </div>
+        <div class="gallery-filter-row">
+            <label class="gallery-field" for="galleryBranch"><span>Location</span>
+                <select id="galleryBranch">
+                    <option value="">All locations</option>
+                    {% for branch in branches %}<option value="{{ branch.pk }}">{{ branch.name }}</option>{% endfor %}
+                </select>
+            </label>
+            <label class="gallery-field gallery-search" for="gallerySearch"><span class="sr-only">Search photos</span>
+                <input class="search" id="gallerySearch" type="search" placeholder="Search photos…" autocomplete="off">
+            </label>
+        </div>
+    </div>
+    <p class="gallery-count" id="galleryCount" aria-live="polite">{% if photos %}{{ photos|length }} photo{{ photos|length|pluralize }}{% else %}No photos yet{% endif %}</p>
+    <div class="gal gallery-grid" id="gal">
+        {% for photo in photos %}<button class="gi" type="button" data-c="{{ photo.category }}" data-branch="{{ photo.branch_id|default:'' }}" data-t="{{ photo.title }}" data-d="{{ photo.get_category_display }}{% if photo.branch %} · {{ photo.branch.name }}{% endif %}" aria-label="Open photo: {{ photo.title }} ({{ photo.get_category_display }}{% if photo.branch %}, {{ photo.branch.name }}{% endif %})">
+            <span class="art gallery-art"><img src="{{ photo.image.url }}" alt="" loading="lazy" decoding="async"><span class="gi-meta" aria-hidden="true">{{ photo.get_category_display }}{% if photo.branch %} · {{ photo.branch.name }}{% endif %}</span></span>
+        </button>{% endfor %}
+    </div>
+    <div class="gallery-empty" id="galleryEmpty"{% if photos %} hidden{% endif %}>
+        <h2 id="galleryEmptyTitle">{% if photos %}No photos match these filters{% else %}No photos here yet{% endif %}</h2>
+        <p id="galleryEmptyText">{% if photos %}Try another photo type, location or search term.{% else %}New church photos will appear here.{% endif %}</p>
+    </div>
+    <div class="gallery-more-wrap">
+        <button class="btn btn-o" id="galleryMore" type="button"{% if not photos %} hidden{% endif %}>Load more photos</button>
+    </div>
+</div></section>
+{% endblock %}

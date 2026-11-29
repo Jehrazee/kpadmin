@@ -1,16 +1,20 @@
+import io
 import shutil
 import tempfile
+import unittest
 from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.files.base import ContentFile
+from django.core.files.storage import FileSystemStorage
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from bible.models import BibleTranslation
-from church.models import Event, Member, WorkerAssignment
+from church.models import Event, GalleryImage, Member, WorkerAssignment
 from church.tests_helpers import make_branch, make_user
 from sermons.tests import FakeYouTube
 from sermons.youtube import YouTubeService
@@ -310,3 +314,121 @@ class RecurringEventApiTests(ApiBase):
         Event.objects.create(title="Old one-off", start_at=past, status="confirmed")
         titles = {e["title"] for e in self.client.get("/api/v1/events/upcoming/").data["results"]}
         self.assertEqual(titles, {"Sunday Service"})
+
+
+class GalleryApiTests(ApiBase):
+    def setUp(self):
+        super().setUp()
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        field = GalleryImage._meta.get_field("image")
+        original = field.storage
+        field.storage = FileSystemStorage(location=tmp, base_url="/media/")
+        self.addCleanup(setattr, field, "storage", original)
+
+    def photo(self, title, category, branch=None):
+        item = GalleryImage(title=title, category=category, branch=branch or self.b1)
+        item.image.name = "gallery/" + title.lower().replace(" ", "-") + ".jpg"
+        item.save()
+        return item
+
+    @staticmethod
+    def heic(name="iphone.heic"):
+        try:
+            from PIL import Image
+            from pillow_heif import register_heif_opener
+        except ImportError:
+            raise unittest.SkipTest("pillow-heif is not installed")
+        register_heif_opener()
+        buffer = io.BytesIO()
+        Image.new("RGB", (900, 700), "orange").save(buffer, format="HEIF")
+        return SimpleUploadedFile(name, buffer.getvalue(), content_type="image/heic")
+
+    def test_public_can_list_and_filter(self):
+        worship = self.photo("Sunday worship", "worship")
+        self.photo("Harvest night", "events")
+        self.client.force_authenticate(None)
+        response = self.client.get("/api/v1/gallery/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data["results"]), 2)
+        filtered = self.client.get("/api/v1/gallery/?type=worship")
+        self.assertEqual([item["id"] for item in filtered.data["results"]], [worship.pk])
+        by_branch = self.client.get(f"/api/v1/gallery/?branch={self.b1.pk}")
+        self.assertEqual(len(by_branch.data["results"]), 2)
+        self.assertEqual(len(self.client.get("/api/v1/gallery/?type=all").data["results"]), 2)
+        self.assertEqual(self.client.get("/api/v1/gallery/?type=bogus").status_code, 400)
+        self.assertEqual(self.client.get("/api/v1/gallery/?branch=abc").status_code, 400)
+
+    def test_upload_requires_super_admin(self):
+        self.client.force_authenticate(None)
+        self.assertEqual(
+            self.client.post("/api/v1/gallery/", {"category": "worship"}, format="multipart").status_code, 401
+        )
+        for user in (self.member, self.ba1):
+            self.as_user(user)
+            self.assertEqual(
+                self.client.post("/api/v1/gallery/", {"category": "worship"}, format="multipart").status_code, 403
+            )
+
+    def test_upload_heic_with_branch_name(self):
+        self.as_user(self.sa)
+        response = self.client.post("/api/v1/gallery/", {
+            "category": "worship", "branch_name": self.b1.name, "images": [self.heic()],
+        }, format="multipart")
+        self.assertEqual(response.status_code, 201, response.content)
+        photo = GalleryImage.objects.get()
+        self.assertEqual(photo.branch_id, self.b1.pk)
+        self.assertTrue(photo.image.name.endswith(".jpg"))
+        data = response.data["results"][0]
+        self.assertEqual(data["branch"], self.b1.pk)
+        self.assertEqual(data["category_label"], "Worship")
+        self.assertTrue(data["image"].endswith(".jpg"))
+
+    def test_upload_accepts_branch_id(self):
+        self.as_user(self.sa)
+        response = self.client.post("/api/v1/gallery/", {
+            "category": "events", "branch_id": self.b2.pk, "images": [self.heic("second.heic")],
+        }, format="multipart")
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(GalleryImage.objects.get().branch_id, self.b2.pk)
+
+    def test_upload_accepts_single_image_key(self):
+        self.as_user(self.sa)
+        response = self.client.post("/api/v1/gallery/", {
+            "category": "worship", "image": self.heic("single.heic"),
+        }, format="multipart")
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(GalleryImage.objects.count(), 1)
+
+    def test_upload_rejects_corrupt_image(self):
+        self.as_user(self.sa)
+        broken = SimpleUploadedFile("broken.heic", b"definitely not an image", content_type="image/heic")
+        response = self.client.post("/api/v1/gallery/", {
+            "category": "worship", "images": [broken],
+        }, format="multipart")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("images", response.data)
+        self.assertEqual(GalleryImage.objects.count(), 0)
+
+    def test_upload_validation(self):
+        self.as_user(self.sa)
+        self.assertEqual(
+            self.client.post("/api/v1/gallery/", {"category": "bogus"}, format="multipart").status_code, 400
+        )
+        self.assertEqual(
+            self.client.post("/api/v1/gallery/", {"category": "worship"}, format="multipart").status_code, 400
+        )
+        self.assertEqual(
+            self.client.post("/api/v1/gallery/", {
+                "category": "worship", "branch_id": 999999, "images": [self.heic()],
+            }, format="multipart").status_code, 400
+        )
+        self.assertEqual(GalleryImage.objects.count(), 0)
+
+    def test_delete_requires_super_admin(self):
+        photo = self.photo("Sunday worship", "worship")
+        self.as_user(self.member)
+        self.assertEqual(self.client.delete(f"/api/v1/gallery/{photo.pk}/").status_code, 403)
+        self.as_user(self.sa)
+        self.assertEqual(self.client.delete(f"/api/v1/gallery/{photo.pk}/").status_code, 204)
+        self.assertEqual(GalleryImage.objects.count(), 0)

@@ -4,27 +4,26 @@
 {% block description %}KP Global church. Join us for worship, sermons, events and community.{% endblock %}
 {% block content %}
 
-<section class="hero dk">
+<section class="hero dk" data-reveal {% if not website_sections.home_hero.is_visible %}hidden{% endif %}>
     <video class="hero-fire" id="heroFire" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
     <div class="wrap">
         <div>
-            <h1>Come as you are.<br>Leave on fire.</h1>
-            <p class="lead">KP Global is a church family that loves God, loves people, and makes room for everyone. Join
-                us this Sunday, in person or online.</p>
-            <div class="cta"><a class="btn btn-p" href="{% url 'core:new_here' %}">Plan a visit <svg class="i"
+            <h1>{{ website_sections.home_hero.content.title|default:"Come as you are. Leave on fire." }}</h1>
+            <p class="lead">{{ website_sections.home_hero.content.subtitle|default:"KP Global is a church family that loves God, loves people, and makes room for everyone. Join us this Sunday, in person or online." }}</p>
+            <div class="cta"><a class="btn btn-p" href="{% url 'core:new_here' %}">{{ website_sections.home_hero.content.primary_cta|default:"Plan a visit" }} <svg class="i"
                         viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M5 12h14M13 6l6 6-6 6" />
-                    </svg></a><a class="btn btn-g" href="{% url 'sermons:list' %}">Watch the latest sermon</a></div>
+                    </svg></a><a class="btn btn-g" href="{% url 'sermons:list' %}">{{ website_sections.home_hero.content.secondary_cta|default:"Watch the latest sermon" }}</a></div>
         </div>
         <div class="medal"><img src="{% static 'site/logo.png' %}" alt="KP Global flame logo" width="420" height="420">
-            <div class="next"><small>Next event</small>{% if next_event %}<b id="cdDate">{{ next_event.title }}</b>{{ countdown_events|json_script:"countdown-events" }}{{ site_timezone|json_script:"site-time-zone" }}
+            <div class="next"><small>{{ website_sections.home_hero.content.next_event_label|default:"Next event" }}</small>{% if next_event %}<b id="cdDate">{{ next_event.title }}</b>{{ countdown_events|json_script:"countdown-events" }}{{ site_timezone|json_script:"site-time-zone" }}
                 <div class="cd" id="cd" aria-label="Countdown">
                     <div><strong>00</strong><span>days</span></div>
                     <div><strong>00</strong><span>hours</span></div>
                     <div><strong>00</strong><span>mins</span></div>
                     <div><strong>00</strong><span>secs</span></div>
                 </div>
-                {% else %}<b>No upcoming events scheduled</b>{% endif %}
+                {% else %}<b>{{ website_sections.home_hero.content.no_events_label|default:"No upcoming events scheduled" }}</b>{% endif %}
             </div>
         </div>
     </div>
@@ -83,47 +82,45 @@
 })();
 </script>
 
-<section class="times" aria-label="Service times">
+<section class="times" aria-label="Service times" data-reveal {% if not website_sections.home_times.is_visible %}hidden{% endif %}>
     <div class="wrap">
         <div class="time">
-            <span class="d">Sun</span>
+            <span class="d">{{ website_sections.home_times.content.sunday_day|default:"Sun" }}</span>
             <div>
-                <b>Worship Service</b>
-                <span>10am (HQ, Luton, Coventry, London, Abuja) · Northampton 4pm</span>
+                <b>{{ website_sections.home_times.content.sunday_title|default:"Worship Service" }}</b>
+                <span>{{ website_sections.home_times.content.sunday_body|default:"10am (HQ, Luton, Coventry, London, Abuja) · Northampton 4pm" }}</span>
             </div>
         </div>
 
         <div class="time">
-            <span class="d">Tue</span>
+            <span class="d">{{ website_sections.home_times.content.tuesday_day|default:"Tue" }}</span>
             <div>
-                <b>Bible Study</b>
-                <span>7:00 PM · Luton in person</span>
+                <b>{{ website_sections.home_times.content.tuesday_title|default:"Bible Study" }}</b>
+                <span>{{ website_sections.home_times.content.tuesday_body|default:"7:00 PM · Luton in person" }}</span>
             </div>
         </div>
 
         <div class="time">
-            <span class="d">Thurs</span>
+            <span class="d">{{ website_sections.home_times.content.thursday_day|default:"Thurs" }}</span>
             <div>
-                <b>Bible Study</b>
-                <span>7:00 PM · HQ and other campuses online</span>
+                <b>{{ website_sections.home_times.content.thursday_title|default:"Bible Study" }}</b>
+                <span>{{ website_sections.home_times.content.thursday_body|default:"7:00 PM · HQ and other campuses online" }}</span>
             </div>
         </div>
 
         <div class="time friday-time">
-            <span class="d">Fri</span>
+            <span class="d">{{ website_sections.home_times.content.friday_day|default:"Fri" }}</span>
             <div>
-                <b>Cell</b>
-                <span>6:30–7:30 PM · Across various campuses and postcodes</span>
+                <b>{{ website_sections.home_times.content.friday_title|default:"Cell" }}</b>
+                <span>{{ website_sections.home_times.content.friday_body|default:"6:30–7:30 PM · Across various campuses and postcodes" }}</span>
             </div>
         </div>
     </div>
 </section>
 
-<section class="sec">
+<section class="sec" data-reveal {% if not website_sections.home_intro.is_visible %}hidden{% endif %}>
     <div class="wrap split">
-        <p class="big">We are a church family in the city. <span>We worship together, learn from the Bible together, and
-                carry each other’s burdens. Whoever you are and wherever you are in life, there is a place for you
-                here.</span></p>
+        <p class="big">{{ website_sections.home_intro.content.title|default:"We are a church family in the city." }} <span>{{ website_sections.home_intro.content.body|default:"We worship together, learn from the Bible together, and carry each other’s burdens. Whoever you are and wherever you are in life, there is a place for you here." }}</span></p>
         <div class="pillars">
             <div class="pillar"><span class="chip"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M9 18V6l11-2v12" />
@@ -131,8 +128,8 @@
                         <circle cx="17.5" cy="16" r="2.5" />
                     </svg></span>
                 <div>
-                    <h3>Gather</h3>
-                    <p>Worship, prayer and teaching every week.</p>
+                    <h3>{{ website_sections.home_intro.content.gather_title|default:"Gather" }}</h3>
+                    <p>{{ website_sections.home_intro.content.gather_body|default:"Worship, prayer and teaching every week." }}</p>
                 </div>
             </div>
             <div class="pillar"><span class="chip"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -140,8 +137,8 @@
                         <path d="M20 4h-3a3 3 0 00-3 3v13a2 2 0 012-2h4z" />
                     </svg></span>
                 <div>
-                    <h3>Grow</h3>
-                    <p>Small groups and ministries to help you grow in faith.</p>
+                    <h3>{{ website_sections.home_intro.content.grow_title|default:"Grow" }}</h3>
+                    <p>{{ website_sections.home_intro.content.grow_body|default:"Small groups and ministries to help you grow in faith." }}</p>
                 </div>
             </div>
             <div class="pillar"><span class="chip"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -149,21 +146,21 @@
                         <path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18" />
                     </svg></span>
                 <div>
-                    <h3>Go</h3>
-                    <p>Serve the city and share the good news.</p>
+                    <h3>{{ website_sections.home_intro.content.go_title|default:"Go" }}</h3>
+                    <p>{{ website_sections.home_intro.content.go_body|default:"Serve the city and share the good news." }}</p>
                 </div>
             </div>
         </div>
     </div>
 </section>
 
-<section class="sec alt">
+<section class="sec alt" data-reveal {% if not website_sections.home_sermons.is_visible %}hidden{% endif %}>
     <div class="wrap">
         <div class="sec-head">
             <div>
-                <h2>Latest messages</h2>
-                <p>Watch or listen to recent teaching from Pastor Ade and guest speakers.</p>
-            </div><a class="link" href="{% url 'sermons:list' %}">All sermons <svg class="i" viewBox="0 0 24 24"
+                <h2>{{ website_sections.home_sermons.content.title|default:"Latest messages" }}</h2>
+                <p>{{ website_sections.home_sermons.content.subtitle|default:"Watch or listen to recent teaching from Pastor Ade and guest speakers." }}</p>
+            </div><a class="link" href="{% url 'sermons:list' %}">{{ website_sections.home_sermons.content.all_link|default:"All sermons" }} <svg class="i" viewBox="0 0 24 24"
                     aria-hidden="true">
                     <path d="M5 12h14M13 6l6 6-6 6" />
                 </svg></a>
@@ -192,18 +189,17 @@
                         <div class="meta">{{ v.published_at|slice:":10" }}</div>
                     </div>
                 </a>{% endfor %}</div>
-        </div>{% else %}<p class="lead">Sermons will appear here soon. <a class="link"
-                href="{% url 'sermons:list' %}">Visit the sermons page</a>.</p>{% endif %}
+        </div>{% else %}<p class="lead">{{ website_sections.home_sermons.content.empty_text|default:"Sermons will appear here soon." }} <a class="link"
+                href="{% url 'sermons:list' %}">{{ website_sections.home_sermons.content.empty_link|default:"Visit the sermons page" }}</a>.</p>{% endif %}
     </div>
 </section>
 
-<section class="sec">
+<section class="sec" data-reveal {% if not website_sections.home_events.is_visible %}hidden{% endif %}>
     <div class="wrap evwrap">
         <div class="stick">
-            <h2>What’s coming up</h2>
-            <p class="lead" style="margin-top:14px">Services, study, fellowship and special occasions. Everyone is
-                welcome.</p>
-            <p style="margin-top:24px"><a class="btn btn-o" href="{% url 'core:events' %}">See all events</a></p>
+            <h2>{{ website_sections.home_events.content.title|default:"What’s coming up" }}</h2>
+            <p class="lead" style="margin-top:14px">{{ website_sections.home_events.content.subtitle|default:"Services, study, fellowship and special occasions. Everyone is welcome." }}</p>
+            <p style="margin-top:24px"><a class="btn btn-o" href="{% url 'core:events' %}">{{ website_sections.home_events.content.all_link|default:"See all events" }}</a></p>
         </div>
         <div>{% for e in events %}<a class="ev" href="{% url 'core:event' e.pk %}">
                 <div class="dt">{{ e.start_at|date:"d" }}<small>{{ e.start_at|date:"M" }}</small></div>
@@ -214,30 +210,30 @@
                 </div><span class="go"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M5 12h14M13 6l6 6-6 6" />
                     </svg></span>
-            </a>{% empty %}<p class="lead">No upcoming events yet. Check back soon.</p>{% endfor %}</div>
+            </a>{% empty %}<p class="lead">{{ website_sections.home_events.content.empty_text|default:"No upcoming events yet. Check back soon." }}</p>{% endfor %}</div>
     </div>
 </section>
 
-{% if devotional %}<section class="sec verse">
+{% if devotional and website_sections.home_devotional.is_visible %}<section class="sec verse" data-reveal>
     <div class="wrap">
         <blockquote>{{ devotional.scripture_text|default:devotional.title }}</blockquote>
-        <cite>{{ devotional.scripture_ref }} · Today’s devotional</cite><a class="btn btn-p"
-            href="{% url 'core:devotionals' %}">Read today’s devotional <svg class="i" viewBox="0 0 24 24"
+        <cite>{{ devotional.scripture_ref }} · {{ website_sections.home_devotional.content.caption|default:"Today’s devotional" }}</cite><a class="btn btn-p"
+            href="{% url 'core:devotionals' %}">{{ website_sections.home_devotional.content.read_link|default:"Read today’s devotional" }} <svg class="i" viewBox="0 0 24 24"
                 aria-hidden="true">
                 <path d="M5 12h14M13 6l6 6-6 6" />
             </svg></a>
     </div>
 </section>{% endif %}
 
-<section class="wisdom" aria-labelledby="wisdom-title">
+<section class="wisdom" aria-labelledby="wisdom-title" data-reveal {% if not website_sections.home_wisdom.is_visible %}hidden{% endif %}>
     <div class="wrap wisdom__grid">
         <div class="wisdom__copy">
             <div class="wisdom__head">
-                <h2 id="wisdom-title">Wisdom Nugget</h2>
+                <h2 id="wisdom-title">{{ website_sections.home_wisdom.content.title|default:"Wisdom Nugget" }}</h2>
             </div>
             <blockquote class="wisdom__quote">
-                <p>Society is not to teach you the way of life, <em>the word of God</em> is to teach you the way of life.</p>
-                <footer><strong>Gentle Donald</strong><span>Lead Pastor, King's Portal Global</span></footer>
+                <p>{{ website_sections.home_wisdom.content.body|default:"Society is not to teach you the way of life, the word of God is to teach you the way of life." }}</p>
+                <footer><strong>{{ website_sections.home_wisdom.content.author|default:"Gentle Donald" }}</strong><span>{{ website_sections.home_wisdom.content.author_title|default:"Lead Pastor, King's Portal Global" }}</span></footer>
             </blockquote>
         </div>
         <figure class="wisdom__figure">
@@ -247,13 +243,13 @@
     </div>
 </section>
 
-<section class="sec">
+<section class="sec" data-reveal {% if not website_sections.home_ministries.is_visible %}hidden{% endif %}>
     <div class="wrap">
         <div class="sec-head">
             <div>
-                <h2>Find your place to serve</h2>
-                <p>Every ministry is a way to belong. Pick one and say hello.</p>
-            </div><a class="link" href="{% url 'core:ministries' %}">All ministries <svg class="i" viewBox="0 0 24 24"
+                <h2>{{ website_sections.home_ministries.content.title|default:"Find your place to serve" }}</h2>
+                <p>{{ website_sections.home_ministries.content.subtitle|default:"Every ministry is a way to belong. Pick one and say hello." }}</p>
+            </div><a class="link" href="{% url 'core:ministries' %}">{{ website_sections.home_ministries.content.all_link|default:"All ministries" }} <svg class="i" viewBox="0 0 24 24"
                     aria-hidden="true">
                     <path d="M5 12h14M13 6l6 6-6 6" />
                 </svg></a>
@@ -268,15 +264,15 @@
                     </p>
                     <a class="btn btn-o btn-s ministry-read-more"
                        href="{% url 'core:ministry_detail' m.pk %}">
-                        Read more <span aria-hidden="true">→</span>
+                        {{ website_sections.home_ministries.content.read_link|default:"Read more" }} <span aria-hidden="true">→</span>
                     </a>
                 </div>
             {% empty %}
                 <div class="tile">
-                    <h3>Explore our ministries</h3>
-                    <p>There is a place for you to belong and serve. Visit the ministries page to learn more.</p>
+                    <h3>{{ website_sections.home_ministries.content.empty_title|default:"Explore our ministries" }}</h3>
+                    <p>{{ website_sections.home_ministries.content.empty_text|default:"There is a place for you to belong and serve. Visit the ministries page to learn more." }}</p>
                     <a class="btn btn-o btn-s ministry-read-more" href="{% url 'core:ministries' %}">
-                        View ministries
+                        {{ website_sections.home_ministries.content.empty_link|default:"View ministries" }}
                     </a>
                 </div>
             {% endfor %}
@@ -284,35 +280,34 @@
     </div>
 </section>
 
-<section class="sec alt">
+<section class="sec alt" data-reveal {% if not website_sections.home_praise.is_visible %}hidden{% endif %}>
     <div class="wrap">
         <div class="sec-head">
             <div>
-                <h2>God is still answering prayers</h2>
-                <p>Praise reports shared by our church family.</p>
-            </div><a class="link" href="{% url 'core:praise' %}">Read more praise reports <svg class="i"
+                <h2>{{ website_sections.home_praise.content.title|default:"God is still answering prayers" }}</h2>
+                <p>{{ website_sections.home_praise.content.subtitle|default:"Praise reports shared by our church family." }}</p>
+            </div><a class="link" href="{% url 'core:praise' %}">{{ website_sections.home_praise.content.all_link|default:"Read more praise reports" }} <svg class="i"
                     viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M5 12h14M13 6l6 6-6 6" />
                 </svg></a>
         </div>{% if praise %}<div class="quotes">{% for r in praise %}<div class="q">
                 <p>{{ r.story|truncatechars:220 }}</p><b>{{ r.author_name }}</b><span>{{ r.category }}</span>
-            </div>{% endfor %}</div>{% else %}<p class="lead">Praise reports will appear here once they are shared.</p>
+            </div>{% endfor %}</div>{% else %}<p class="lead">{{ website_sections.home_praise.content.empty_text|default:"Praise reports will appear here once they are shared." }}</p>
         {% endif %}
     </div>
 </section>
 
-<section class="sec">
+<section class="sec" data-reveal {% if not website_sections.home_locations.is_visible %}hidden{% endif %}>
     <div class="wrap split">
         <div>
-            <h2>Find a KP Global near you</h2>
-            <p class="lead" style="margin:16px 0 28px">{{ branch_total }} branch{{ branch_total|pluralize:",es" }} to
-                welcome you. Find service times and directions for the one closest to you.</p>
+            <h2>{{ website_sections.home_locations.content.title|default:"Find a KP Global near you" }}</h2>
+            <p class="lead" style="margin:16px 0 28px">{{ branch_total }} branch{{ branch_total|pluralize:",es" }} to welcome you. {{ website_sections.home_locations.content.body|default:"Find service times and directions for the one closest to you." }}</p>
             <div class="cta" style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn btn-p"
-                    href="{% url 'core:locations' %}">Find a location <svg class="i" viewBox="0 0 24 24"
+                    href="{% url 'core:locations' %}">{{ website_sections.home_locations.content.location_link|default:"Find a location" }} <svg class="i" viewBox="0 0 24 24"
                         aria-hidden="true">
                         <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0c0 5.4-6.5 11-6.5 11z" />
                         <circle cx="12" cy="10" r="2.3" />
-                    </svg></a><a class="btn btn-o" href="{% url 'core:contact' %}">Contact us</a></div>
+                    </svg></a><a class="btn btn-o" href="{% url 'core:contact' %}" >{{ website_sections.home_locations.content.contact_link|default:"Contact us" }}</a></div>
         </div>
         <div class="pillars">{% for b in branches %}<div class="pillar"><span class="chip"><svg class="i"
                         viewBox="0 0 24 24" aria-hidden="true">
@@ -324,7 +319,7 @@
                     <p>{{ b.address }}{% if b.city %}, {{ b.city }}{% endif %}</p>
                 </div>
             </div>{% endfor %}<a class="btn btn-o btn-s locations-all"
-                href="{% url 'core:locations' %}">View all locations <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+                href="{% url 'core:locations' %}">{{ website_sections.home_locations.content.all_link|default:"View all locations" }} <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M5 12h14M13 6l6 6-6 6" />
                 </svg></a></div>
     </div>
@@ -333,12 +328,11 @@
 
 
 
-<section class="giveb dk sec">
+<section class="giveb dk sec" data-reveal {% if not website_sections.home_giving.is_visible %}hidden{% endif %}>
     <div class="wrap">
         <div>
-            <h2>Give towards what God is doing</h2>
-            <p class="lead" style="margin:16px 0 28px">Your generosity funds ministry, outreach and care for people in
-                our community. Every gift counts.</p><a class="btn btn-p" href="{% url 'core:give' %}">Give now <svg
+            <h2>{{ website_sections.home_giving.content.title|default:"Give towards what God is doing" }}</h2>
+            <p class="lead" style="margin:16px 0 28px">{{ website_sections.home_giving.content.subtitle|default:"Your generosity funds ministry, outreach and care for people in our community. Every gift counts." }}</p><a class="btn btn-p" href="{% url 'core:give' %}" >{{ website_sections.home_giving.content.cta|default:"Give now" }} <svg
                     class="i" viewBox="0 0 24 24" aria-hidden="true">
                     <rect x="3" y="9" width="18" height="12" rx="1" />
                     <path d="M12 9v12M3 13h18M12 9c-4 0-5-5-2-5 2 0 2 3 2 5zM12 9c4 0 5-5 2-5-2 0-2 3-2 5z" />

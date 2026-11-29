@@ -98,6 +98,29 @@ class Pastor(TimeStamped):
         return f"{self.name} — {self.title}"
 
 
+class GalleryImage(models.Model):
+    class Category(models.TextChoices):
+        WORSHIP = "worship", "Worship"
+        EVENTS = "events", "Events"
+        YOUTH = "youth", "Youth"
+        OUTREACH = "outreach", "Outreach"
+        OTHER = "other", "Other"
+
+    title = models.CharField(max_length=180)
+    category = models.CharField(max_length=16, choices=Category.choices, db_index=True)
+    branch = models.ForeignKey(
+        Branch, null=True, blank=True, on_delete=models.SET_NULL, related_name="gallery_images"
+    )
+    image = models.ImageField(upload_to="gallery/%Y/%m/", storage=StoryMediaCloudinaryStorage())
+    uploaded_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ("-uploaded_at", "-pk")
+
+    def __str__(self):
+        return self.title
+
+
 class Member(TimeStamped):
     class Status(models.TextChoices):
         ACTIVE = "active", "Active"

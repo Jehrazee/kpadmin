@@ -1,5 +1,6 @@
 from collections import OrderedDict
 from datetime import timedelta
+from pathlib import Path
 
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
@@ -7,11 +8,13 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
 from django.db.models import Count, Q, Sum
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 from django.views.decorators.http import require_POST, require_http_methods
 from django.views.generic import CreateView, UpdateView, DeleteView, ListView
@@ -22,8 +25,8 @@ from threading import Thread
 from accounts.access import branches_for, can_manage_branch, member_branch_ids, scope_to_branches
 from accounts.mixins import (RoleRequiredMixin, StaffRequiredMixin, SuperAdminRequiredMixin,
                              WorkerRequiredMixin)
-from core.models import SiteSettings
-from core.forms import SiteSettingsForm
+from core.models import FontSettings, SiteSettings, WebsiteSection
+from core.forms import FontSettingsForm, SiteSettingsForm
 from push_notifications.models import DevicePushToken
 from push_notifications.services import send_push_to_user
 from sermons.youtube import get_service
@@ -32,7 +35,7 @@ from . import forms, services
 from .crud import ManagedDeleteView, ManagedDetailView, ManagedFormView, ManagedListView
 from .forms import NoteForm, PushNotificationForm
 from .models import (Announcement, Branch, Devotional, Event, GivingRecord, Member, Ministry,
-                     Notification, PraiseReport, PrayerRequest, Story, WorkerApplication,
+                     GalleryImage, Notification, PraiseReport, PrayerRequest, Story, WorkerApplication,
                      WorkerAssignment, Note, Rota, RotaPosition, Pastor)
 
 User = get_user_model()
@@ -880,17 +883,159 @@ class StoryDelete(StoryMixin, ManagedDeleteView):
 class SettingsView(SuperAdminRequiredMixin, View):
     def get(self, request):
         return render(request, "dashboard/settings.html",
-                      {"form": SiteSettingsForm(instance=SiteSettings.load()), "page_id": "settings"})
+                      {"form": SiteSettingsForm(instance=SiteSettings.load()),
+                       "font_form": FontSettingsForm(instance=FontSettings.load()), "page_id": "settings"})
 
     def post(self, request):
         form = SiteSettingsForm(request.POST, instance=SiteSettings.load())
         if form.is_valid():
             form.save()
+            font_form = FontSettingsForm(request.POST, instance=FontSettings.load())
+            if font_form.is_valid():
+                font_form.save()
             messages.success(request, "Settings saved.")
             return redirect("church:settings")
-        return render(request, "dashboard/settings.html", {"form": form, "page_id": "settings"})
+        return render(request, "dashboard/settings.html", {"form": form,
+                      "font_form": FontSettingsForm(request.POST, instance=FontSettings.load()), "page_id": "settings"})
 
 
+class WebsiteContentView(SuperAdminRequiredMixin, View):
+    template_name = "dashboard/website-content.html"
+
+    def get(self, request):
+        sections = list(WebsiteSection.objects.all())
+        for section in sections:
+            section.content_fields = [
+                (key, key.replace("_", " ").capitalize(), value)
+                for key, value in (section.content or {}).items()
+            ]
+        return render(request, self.template_name, {"sections": sections, "page_id": "website-content"})
+
+    def post(self, request):
+        section = get_object_or_404(WebsiteSection, pk=request.POST.get("section_id"))
+        section.is_visible = request.POST.get("is_visible") == "on"
+        section.label = request.POST.get("label", section.label).strip()[:120]
+        content = {}
+        for form_key, value in request.POST.items():
+            if form_key.startswith("content_") and value.strip():
+                content[form_key.removeprefix("content_")] = value.strip()
+        section.content = content
+        section.save()
+        messages.success(request, f"{section.label} saved.")
+        return redirect("church:website_content")
+
+
+GALLERY_PAGE_SIZE = 15
+
+
+def _gallery_return_url(request):
+    """Send the admin back to the page/filters they acted from, safely."""
+    candidate = request.POST.get("next") or request.GET.get("next") or ""
+    if candidate and url_has_allowed_host_and_scheme(
+        candidate, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return candidate
+    return reverse("church:gallery_manage")
+
+
+class GalleryManagementView(SuperAdminRequiredMixin, View):
+    template_name = "dashboard/gallery.html"
+
+    def get(self, request):
+        from django.db.models import Count
+
+        images = GalleryImage.objects.select_related("branch").order_by("-uploaded_at", "-pk")
+        category = request.GET.get("type", "")
+        branch_id = request.GET.get("branch", "")
+        query = request.GET.get("q", "").strip()
+        if category in GalleryImage.Category.values:
+            images = images.filter(category=category)
+        if branch_id.isdigit():
+            images = images.filter(branch_id=branch_id)
+        if query:
+            images = images.filter(Q(title__icontains=query) | Q(branch__name__icontains=query))
+        totals = GalleryImage.objects.aggregate(
+            count=Count("pk"), categories=Count("category", distinct=True), locations=Count("branch", distinct=True),
+        )
+        page_obj = Paginator(images, GALLERY_PAGE_SIZE).get_page(request.GET.get("page"))
+        return render(request, self.template_name, {
+            "form": forms.GalleryUploadForm(),
+            "images": page_obj,
+            "page_obj": page_obj,
+            "total_photos": totals["count"],
+            "photo_type_count": totals["categories"],
+            "photo_location_count": totals["locations"],
+            "branches": Branch.objects.order_by("name"),
+            "gallery_categories": GalleryImage.Category.choices,
+            "selected_type": category,
+            "selected_branch": branch_id,
+            "query": query,
+            "page_id": "gallery",
+        })
+
+    def post(self, request):
+        form = forms.GalleryUploadForm(request.POST)
+        uploads = request.FILES.getlist("images")
+        if not form.is_valid():
+            for errors in form.errors.values():
+                for error in errors:
+                    messages.error(request, error)
+            return self.get(request)
+        if not uploads:
+            messages.error(request, "Choose at least one photo to upload.")
+            return self.get(request)
+        if len(uploads) > 30:
+            messages.error(request, "Upload up to 30 photos at a time.")
+            return self.get(request)
+        if sum(upload.size for upload in uploads) > 80 * 1024 * 1024:
+            messages.error(request, "The selected photos exceed the 80 MB total upload limit. Choose fewer photos.")
+            return self.get(request)
+
+        from django.core.exceptions import ValidationError
+        from .gallery import save_gallery_image
+
+        prepared = []
+        try:
+            for upload in uploads:
+                prepared.append(save_gallery_image(
+                    upload, title=Path(upload.name).stem,
+                    category=form.cleaned_data["category"], branch=form.cleaned_data["branch"],
+                ))
+        except ValidationError as exc:
+            messages.error(request, "; ".join(exc.messages))
+            return self.get(request)
+        for item in prepared:
+            item.save()
+        messages.success(request, f"Uploaded {len(prepared)} photo{'s' if len(prepared) != 1 else ''}.")
+        return redirect("church:gallery_manage")
+
+
+class GalleryImageDeleteView(SuperAdminRequiredMixin, View):
+    def post(self, request, pk):
+        item = get_object_or_404(GalleryImage, pk=pk)
+        item.image.delete(save=False)
+        item.delete()
+        messages.success(request, "Gallery photo deleted.")
+        return redirect(_gallery_return_url(request))
+
+
+class GalleryImageBulkDeleteView(SuperAdminRequiredMixin, View):
+    """Delete several selected photos in one action from the gallery grid."""
+
+    def post(self, request):
+        ids = [int(pk) for pk in request.POST.getlist("ids") if pk.isdigit()]
+        return_url = _gallery_return_url(request)
+        if not ids:
+            messages.error(request, "Select at least one photo to delete.")
+            return redirect(return_url)
+
+        items = list(GalleryImage.objects.filter(pk__in=ids))
+        for item in items:
+            item.image.delete(save=False)
+            item.delete()
+        count = len(items)
+        messages.success(request, f"Deleted {count} photo{'s' if count != 1 else ''}.")
+        return redirect(return_url)
 
 
 class NoteListView(LoginRequiredMixin, ListView):
