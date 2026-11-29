@@ -1,0 +1,86 @@
+{% extends "website/base.html" %}
+{% load static %}
+{% block title %}Evangelism · KP Global{% endblock %}
+{% block description %}We are the Grace Gang. Bringing the Gospel of Grace around the nations of the world.{% endblock %}
+{% block content %}
+<section class="phero dk"><div class="wrap"><div class="crumbs"><a href="{% url 'core:home' %}">Home</a><span>/</span><span>Evangelism</span></div><h1>Evangelism</h1><p class="lead">We are the Grace Gang, bringing the Gospel of Grace around the nations of the world.</p></div></section>
+
+<section class="evangelism-scroll" id="evangelism-story" aria-labelledby="grace-gang-title">
+    <div class="evangelism-stage">
+        <div class="evangelism-grid">
+            <div class="evangelism-flame" aria-hidden="true">
+                <span class="evangelism-flame__glow"></span>
+                <img class="evangelism-flame__base" src="{% static 'site/kpg-flame.webp' %}" alt="">
+                <img class="evangelism-flame__fill" src="{% static 'site/kpg-flame.webp' %}" alt="">
+                <span class="evangelism-flame__caption">A message of grace for every nation</span>
+            </div>
+            <div class="evangelism-copy">
+                <p class="evangelism-eyebrow">Grace in motion</p>
+                <h2 id="grace-gang-title">We are the <em>Grace Gang.</em></h2>
+                <p class="evangelism-lede">Bringing the Gospel of Grace around the nations of the world.</p>
+                <ol class="evangelism-values">
+                    <li><span class="evangelism-number">01</span><div><h3>Evangelism</h3><p>Taking the good news of grace beyond our walls, into our cities and out to the nations.</p></div></li>
+                    <li><span class="evangelism-number">02</span><div><h3>Follow-up</h3><p>When someone visits or gives their life to Christ, we reach out and walk with them.</p></div></li>
+                    <li><span class="evangelism-number">03</span><div><h3>Discipleship</h3><p>Growing in the Word together, on Sundays and in cell groups through the week.</p></div></li>
+                    <li><span class="evangelism-number">04</span><div><h3>Gifts</h3><p>Discovering the gifts God has placed in every believer, then cultivating and releasing them.</p></div></li>
+                </ol>
+            </div>
+        </div>
+        <p class="evangelism-scroll-hint" aria-hidden="true">Keep scrolling <span>↓</span></p>
+    </div>
+</section>
+
+<section class="evangelism-next sec alt">
+    <div class="wrap">
+        <p class="evangelism-eyebrow">Come be part of it</p>
+        <h2>Grace is good news.<br><em>Let’s share it.</em></h2>
+        <a class="btn btn-p" href="{% url 'core:new_here' %}">Plan a visit</a>
+    </div>
+</section>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function () {
+    var section = document.querySelector('.evangelism-scroll');
+    if (!section) return;
+    var stage = section.querySelector('.evangelism-stage');
+    var flame = section.querySelector('.evangelism-flame');
+    var items = Array.prototype.slice.call(section.querySelectorAll('.evangelism-values li'));
+    var heading = section.querySelector('#grace-gang-title');
+    var lede = section.querySelector('.evangelism-lede');
+    var desktop = window.matchMedia('(min-width: 900px) and (min-height: 650px)');
+    var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    var ticking = false;
+
+    function clamp(value) { return Math.max(0, Math.min(1, value)); }
+    function update() {
+        ticking = false;
+        if (!desktop.matches || reduced.matches) {
+            section.style.setProperty('--ev-progress', '1');
+            flame.style.setProperty('--ev-fill', '1');
+            heading.classList.add('is-revealed');
+            lede.classList.add('is-revealed');
+            items.forEach(function (item) { item.classList.add('is-revealed'); });
+            return;
+        }
+        var distance = section.offsetHeight - stage.offsetHeight;
+        var progress = clamp((window.scrollY - section.offsetTop) / Math.max(1, distance));
+        section.style.setProperty('--ev-progress', progress.toFixed(3));
+        flame.style.setProperty('--ev-fill', clamp((progress - 0.04) / 0.72).toFixed(3));
+        heading.classList.toggle('is-revealed', progress > 0.025);
+        lede.classList.toggle('is-revealed', progress > 0.075);
+        items.forEach(function (item, index) {
+            item.classList.toggle('is-revealed', progress > (0.15 + index * 0.18));
+        });
+    }
+    function requestUpdate() {
+        if (!ticking) { ticking = true; window.requestAnimationFrame(update); }
+    }
+    window.addEventListener('scroll', requestUpdate, { passive: true });
+    window.addEventListener('resize', requestUpdate);
+    desktop.addEventListener('change', requestUpdate);
+    reduced.addEventListener('change', requestUpdate);
+    update();
+})();
+</script>
+{% endblock %}

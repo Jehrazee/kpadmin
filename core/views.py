@@ -99,6 +99,11 @@ class AboutView(Page):
         return ctx
 
 
+class EvangelismView(Page):
+    template_name = "website/evangelism.html"
+    nav = "evangelism"
+
+
 class GalleryView(Page):
     template_name = "website/gallery.html"
     nav = "gallery"
@@ -159,19 +164,48 @@ class EventsView(Page):
     def get_context_data(self, **kw):
         ctx = super().get_context_data(**kw)
         branch = self.request.GET.get("branch")
-        events = public_events().filter(start_at__gte=timezone.now().replace(hour=0, minute=0, second=0, microsecond=0))
+        now = timezone.now()
+        events = public_events().filter(Q(start_at__gte=now) | ~Q(repeat=Event.Repeat.NONE))
         if branch and branch.isdigit():
-            events = events.filter(branch_id=branch) | events.filter(branch__isnull=True, start_at__gte=timezone.now())
-        ctx.update(events=events.order_by("start_at"), branches=Branch.objects.filter(is_active=True),
-                   branch_filter=branch or "",
-                   weekly=public_events().filter(repeat="weekly")[:6])
+            events = events.filter(Q(branch_id=branch) | Q(branch__isnull=True))
+
+        upcoming = []
+        for event in events.select_related("branch"):
+            after = max(now, event.start_at) if event.repeat != Event.Repeat.NONE else now
+            occurrence = event.next_service_occurrence(after=after)
+            if occurrence:
+                event.start_at = occurrence
+                upcoming.append(event)
+        upcoming.sort(key=lambda event: event.start_at)
+
+        ctx.update(events=upcoming, branches=Branch.objects.filter(is_active=True), branch_filter=branch or "")
         return ctx
 
 
 def event_detail(request, pk):
     event = get_object_or_404(public_events(), pk=pk)
-    others = public_events().filter(start_at__gte=timezone.now()).exclude(pk=pk)[:3]
-    return render(request, "website/event.html", {"event": event, "others": others, "nav": "events"})
+    now = timezone.now()
+    if event.repeat != Event.Repeat.NONE:
+        anchored_start = event.start_at
+        occurrence = event.next_service_occurrence(after=max(now, anchored_start))
+        if occurrence:
+            if event.end_at:
+                event.end_at = occurrence + (event.end_at - anchored_start)
+            event.start_at = occurrence
+
+    others = public_events().filter(
+        Q(start_at__gte=now) | ~Q(repeat=Event.Repeat.NONE)
+    ).exclude(pk=pk).select_related("branch")
+    upcoming_others = []
+    for other in others:
+        after = max(now, other.start_at) if other.repeat != Event.Repeat.NONE else now
+        occurrence = other.next_service_occurrence(after=after)
+        if occurrence:
+            other.start_at = occurrence
+            upcoming_others.append(other)
+    upcoming_others.sort(key=lambda other: other.start_at)
+    upcoming_others = upcoming_others[:3]
+    return render(request, "website/event.html", {"event": event, "others": upcoming_others, "nav": "events"})
 
 
 class DevotionalsView(Page):
