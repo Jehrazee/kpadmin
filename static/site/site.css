@@ -579,3 +579,4 @@ details[open] > summary::after { transform: rotate(45deg) }
   .evangelism-flame { width: 150px }
   .evangelism-values li { grid-template-columns: 1.8rem 1fr; gap: .65rem; padding-block: 1rem }
 }
+

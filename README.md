@@ -120,3 +120,4 @@ Logout on mobile = discard the tokens (blacklisting isn't enabled).
 * The member-growth chart, stats and lists use real data; sample numbers from the static demo were removed.
 * Demonstration notes and client-side fake saves in the original admin pages were removed; all forms post to the server.
 * Stories media is stored under `MEDIA_ROOT/stories/`.
+

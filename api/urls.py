@@ -67,3 +67,4 @@ urlpatterns = [
     path("admin/push/send/", av.PushSend.as_view(), name="api-admin-push-send"),
 ]
 urlpatterns += router.urls
+

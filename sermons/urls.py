@@ -9,3 +9,4 @@ urlpatterns = [
     path("live-status/", views.live_status, name="live_status"),
     path("<str:video_id>/", views.sermon_detail, name="detail"),
 ]
+

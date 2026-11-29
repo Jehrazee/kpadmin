@@ -43,3 +43,4 @@ def scope_to_branches(queryset, user, field="branch", include_global=False):
     if include_global:
         q |= Q(**{f"{field}__isnull": True})
     return queryset.filter(q)
+

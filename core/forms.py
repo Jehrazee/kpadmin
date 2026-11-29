@@ -60,3 +60,4 @@ class PublicPraiseForm(forms.ModelForm):
     class Meta:
         model = PraiseReport
         fields = ("name", "category", "story", "branch")
+

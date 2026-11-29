@@ -52,3 +52,4 @@ class BibleUploadForm(forms.Form):
 
     def clean_file(self):
         return validate_bible_json(self.cleaned_data["file"])
+

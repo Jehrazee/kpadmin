@@ -102,3 +102,4 @@ class ContactMessageAdmin(admin.ModelAdmin):
 
 
 admin.site.register(models.NotificationRead)
+
