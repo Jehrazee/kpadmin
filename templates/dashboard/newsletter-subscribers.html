@@ -1,39 +1,21 @@
 {% extends "dashboard/base.html" %}
 {% block title %}Newsletter subscribers{% endblock %}
 {% block crumb %}Newsletter subscribers{% endblock %}
+{% block extra_head %}
+<style>
+    .nl-page{display:grid;gap:14px}.nl-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}.nl-head h1{margin:0 0 6px}.nl-head p,.nl-muted{color:var(--muted);margin:0}.nl-head .acts{display:flex;gap:8px;flex-wrap:wrap}.nl-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.nl-stat{padding:16px 18px}.nl-stat span{font-size:12px;color:var(--muted)}.nl-stat strong{display:block;font-size:24px;margin-top:5px}.nl-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.nl-tools .q{flex:1;min-width:220px}.nl-table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}.nl-table th,.nl-table td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:middle}.nl-table th{font-size:11px;color:var(--muted);font-weight:700}.nl-table td:first-child{overflow-wrap:anywhere}.nl-actions{display:flex;gap:7px;justify-content:flex-end}.nl-actions form{margin:0}.nl-date{white-space:nowrap;color:var(--muted);font-size:12px}.nl-pagination{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px}.nl-pagination .acts{display:flex;gap:8px}@media(max-width:640px){.nl-stats{grid-template-columns:1fr}.nl-table th:nth-child(2),.nl-table td:nth-child(2){display:none}.nl-table td,.nl-table th{padding:10px 8px}.nl-actions{flex-direction:column}.nl-pagination{align-items:flex-start;flex-direction:column}}
+</style>
+{% endblock %}
 {% block content %}
-<div class="ph">
-    <div><h1>Newsletter subscribers</h1><div class="sub">View the people who signed up for church news by email.</div></div>
-    <div class="acts"><span class="tag">{{ total }} subscriber{{ total|pluralize }}</span></div>
+<div class="nl-page">
+    <div class="nl-head"><div><h1>Newsletter subscribers</h1><p>Manage email addresses and see when people joined the list.</p></div><div class="acts"><a class="btn" href="{% url 'church:newsletter-compose' %}">Compose newsletter</a><span class="tag">{{ total }} total</span></div></div>
+    <div class="nl-stats"><div class="card nl-stat"><span>Subscribers</span><strong>{{ total }}</strong></div><div class="card nl-stat"><span>Showing</span><strong>{{ page_obj.paginator.count }}</strong></div></div>
+    <form class="card nl-tools" method="get" role="search"><input class="q" type="search" name="q" value="{{ query }}" placeholder="Search email addresses…" aria-label="Search subscribers"><button class="btn p" type="submit">Search</button>{% if query %}<a class="btn" href="{% url 'church:newsletter-subscribers' %}">Clear</a>{% endif %}</form>
+    <section class="card"><div class="scroll"><table class="nl-table"><thead><tr><th>Email address</th><th>Subscribed</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>
+    {% for subscriber in subscribers %}<tr><td><a class="lnk" href="mailto:{{ subscriber.email }}">{{ subscriber.email }}</a></td><td><span class="nl-date">{{ subscriber.subscribed_at|date:"j M Y, H:i" }}</span></td><td><div class="nl-actions"><a class="btn s" href="{% url 'church:newsletter-subscriber-edit' subscriber.pk %}">Edit</a><form method="post" action="{% url 'church:newsletter-subscriber-delete' subscriber.pk %}" data-confirm-submit="Remove subscriber?" data-msg="{{ subscriber.email }} will be removed from the newsletter list.">{% csrf_token %}<button class="btn s" type="submit">Delete</button></form></div></td></tr>
+    {% empty %}<tr><td colspan="3"><div class="empty"><b>{% if query %}No subscribers match that search{% else %}No subscribers yet{% endif %}</b></div></td></tr>{% endfor %}
+    </tbody></table></div>
+    {% if page_obj.has_other_pages %}<nav class="nl-pagination" aria-label="Subscriber pages"><span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} · {{ page_obj.paginator.count }} results</span><div class="acts">{% if page_obj.has_previous %}<a class="btn s" href="?{% if query %}q={{ query|urlencode }}&amp;{% endif %}page={{ page_obj.previous_page_number }}" rel="prev">Previous</a>{% endif %}{% if page_obj.has_next %}<a class="btn s" href="?{% if query %}q={{ query|urlencode }}&amp;{% endif %}page={{ page_obj.next_page_number }}" rel="next">Next</a>{% endif %}</div></nav>{% endif %}
+    </section>
 </div>
-
-<form class="toolbar" method="get" role="search">
-    <input class="q" type="search" name="q" value="{{ query }}" placeholder="Search email addresses…" aria-label="Search subscribers">
-    <button class="btn p" type="submit">Search</button>
-    {% if query %}<a class="btn" href="{% url 'church:newsletter-subscribers' %}">Clear</a>{% endif %}
-</form>
-
-<div class="card"><div class="scroll"><table class="tbl rt">
-    <thead><tr><th>Email address</th><th>Date subscribed</th></tr></thead>
-    <tbody>
-        {% for subscriber in subscribers %}
-        <tr>
-            <td class="pri" data-l="Email"><a class="lnk" href="mailto:{{ subscriber.email }}">{{ subscriber.email }}</a></td>
-            <td data-l="Subscribed">{{ subscriber.subscribed_at|date:"j M Y, g:i A" }}</td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="2"><div class="empty"><b>{% if query %}No subscribers match that search{% else %}No subscribers yet{% endif %}</b></div></td></tr>
-        {% endfor %}
-    </tbody>
-</table></div></div>
-
-{% if page_obj.has_other_pages %}
-<nav class="pager" aria-label="Subscriber pages">
-    <span class="pager-info">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} · {{ page_obj.paginator.count }} results</span>
-    <div class="pager-links">
-        {% if page_obj.has_previous %}<a class="btn s" href="?{% if query %}q={{ query|urlencode }}&amp;{% endif %}page={{ page_obj.previous_page_number }}" rel="prev">Previous</a>{% endif %}
-        {% if page_obj.has_next %}<a class="btn s" href="?{% if query %}q={{ query|urlencode }}&amp;{% endif %}page={{ page_obj.next_page_number }}" rel="next">Next</a>{% endif %}
-    </div>
-</nav>
-{% endif %}
 {% endblock %}

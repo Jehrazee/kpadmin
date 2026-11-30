@@ -9,7 +9,7 @@ from push_notifications.models import DevicePushToken
 from . import services
 from .models import (Announcement, Branch, Devotional, Event, GivingRecord, Member, Ministry,
                      Notification, PraiseReport, Story, WorkerApplication, WorkerAssignment, Note, Rota, RotaPosition, Pastor,
-                     GalleryImage)
+                     GalleryImage, NewsletterSubscriber)
 
 User = get_user_model()
 
@@ -434,3 +434,33 @@ class PushNotificationForm(forms.Form):
             )
 
         return cleaned_data
+
+
+class NewsletterSubscriberForm(forms.ModelForm):
+    class Meta:
+        model = NewsletterSubscriber
+        fields = ("email",)
+        widgets = {
+            "email": forms.EmailInput(attrs={"autocomplete": "email", "placeholder": "name@example.com"}),
+        }
+
+    def clean_email(self):
+        return self.cleaned_data["email"].strip().lower()
+
+
+class NewsletterComposeForm(forms.Form):
+    subject = forms.CharField(max_length=150, widget=forms.TextInput(attrs={"placeholder": "A note from KP Global"}))
+    preheader = forms.CharField(max_length=180, required=False, widget=forms.TextInput(attrs={"placeholder": "A short preview shown in inboxes"}))
+    heading = forms.CharField(max_length=120, widget=forms.TextInput(attrs={"placeholder": "Hello from KP Global"}))
+    body_html = forms.CharField(
+        widget=forms.Textarea(attrs={"rows": 12, "spellcheck": "true", "placeholder": "Write your newsletter content using HTML…"}),
+        help_text="HTML is supported. The content is inserted into the KP Global newsletter design.",
+    )
+    button_text = forms.CharField(max_length=40, required=False, widget=forms.TextInput(attrs={"placeholder": "Read more"}))
+    button_url = forms.URLField(required=False, widget=forms.URLInput(attrs={"placeholder": "https://kpglobal.org/"}))
+
+    def clean(self):
+        cleaned = super().clean()
+        if bool(cleaned.get("button_text")) != bool(cleaned.get("button_url")):
+            self.add_error("button_url", "Enter a link when you add button text, or leave both fields blank.")
+        return cleaned

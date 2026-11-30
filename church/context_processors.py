@@ -135,11 +135,18 @@ def dashboard_nav(request):
                 "Communication",
                 [
                     (
+                        "church:newsletter-compose",
+                        "Compose newsletter",
+                        "mail",
+                        None,
+                        "newsletter-compose",
+                    ),
+                    (
                         "church:newsletter-subscribers",
                         "Newsletter subscribers",
                         "mail",
                         None,
-                        "newsletter",
+                        "newsletter-subscribers",
                     ),
                     (
                         "church:notifications",

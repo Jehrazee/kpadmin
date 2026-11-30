@@ -1,0 +1,10 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Edit newsletter subscriber{% endblock %}
+{% block crumb %}Edit subscriber{% endblock %}
+{% block content %}
+<div class="ph"><div><h1>Edit subscriber</h1><div class="sub">Update the email address for this newsletter subscription.</div></div></div>
+<form class="card" method="post" style="max-width:640px" novalidate>{% csrf_token %}
+    <div class="field"><label for="{{ form.email.id_for_label }}">Email address</label>{{ form.email }}{% for error in form.email.errors %}<span class="err">{{ error }}</span>{% endfor %}</div>
+    <div class="acts" style="justify-content:flex-end;margin-top:18px"><a class="btn" href="{% url 'church:newsletter-subscribers' %}">Cancel</a><button class="btn p" type="submit">Save email</button></div>
+</form>
+{% endblock %}

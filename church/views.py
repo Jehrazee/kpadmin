@@ -3,6 +3,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from django.contrib import messages
+from django.core.mail import EmailMultiAlternatives
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
@@ -10,8 +11,10 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Count, Q, Sum
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
+from django.utils.html import strip_tags
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -954,6 +957,107 @@ class NewsletterSubscribersView(SuperAdminRequiredMixin, View):
             "total": total,
             "query": query,
             "page_id": "newsletter",
+        })
+
+
+class NewsletterSubscriberEditView(SuperAdminRequiredMixin, View):
+    template_name = "dashboard/newsletter-subscriber-form.html"
+
+    def get(self, request, pk):
+        subscriber = get_object_or_404(NewsletterSubscriber, pk=pk)
+        form = forms.NewsletterSubscriberForm(instance=subscriber)
+        return render(request, self.template_name, {"form": form, "subscriber": subscriber,
+                                                     "page_id": "newsletter-subscribers"})
+
+    def post(self, request, pk):
+        subscriber = get_object_or_404(NewsletterSubscriber, pk=pk)
+        form = forms.NewsletterSubscriberForm(request.POST, instance=subscriber)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Subscriber email updated.")
+            return redirect("church:newsletter-subscribers")
+        return render(request, self.template_name, {"form": form, "subscriber": subscriber,
+                                                     "page_id": "newsletter-subscribers"})
+
+
+class NewsletterSubscriberDeleteView(SuperAdminRequiredMixin, View):
+    def post(self, request, pk):
+        subscriber = get_object_or_404(NewsletterSubscriber, pk=pk)
+        subscriber.delete()
+        messages.success(request, "Subscriber removed from the newsletter list.")
+        return redirect("church:newsletter-subscribers")
+
+
+class NewsletterPreviewView(SuperAdminRequiredMixin, View):
+    def get(self, request):
+        return self.render_preview(request.GET)
+
+    def post(self, request):
+        return self.render_preview(request.POST)
+
+    def render_preview(self, values):
+        return HttpResponse(render_to_string("emails/newsletter.html", {
+            "subject": values.get("subject", "").strip() or "A note from KP Global",
+            "preheader": values.get("preheader", "").strip() or "News and updates from KP Global",
+            "heading": values.get("heading", "").strip() or "Hello from KP Global",
+            "body_html": values.get("body_html", "").strip() or "<p>Your newsletter content will appear here.</p>",
+            "button_text": values.get("button_text", "").strip(),
+            "button_url": values.get("button_url", "").strip(),
+            "preview": True,
+        }))
+
+
+class NewsletterComposeView(SuperAdminRequiredMixin, View):
+    template_name = "dashboard/newsletter-compose.html"
+
+    def get(self, request):
+        form = forms.NewsletterComposeForm()
+        return self.render_page(request, form)
+
+    def post(self, request):
+        form = forms.NewsletterComposeForm(request.POST)
+        if not form.is_valid():
+            return self.render_page(request, form)
+
+        subscribers = list(NewsletterSubscriber.objects.order_by("pk").values_list("email", flat=True))
+        if not subscribers:
+            messages.warning(request, "There are no subscribers to send this newsletter to yet.")
+            return self.render_page(request, form)
+
+        data = form.cleaned_data
+        html_body = render_to_string("emails/newsletter.html", {
+            "subject": data["subject"],
+            "preheader": data["preheader"] or data["subject"],
+            "heading": data["heading"],
+            "body_html": data["body_html"],
+            "button_text": data["button_text"],
+            "button_url": data["button_url"],
+            "preview": False,
+        })
+        text_body = strip_tags(data["body_html"]).strip()
+        sent_recipients = 0
+        try:
+            for offset in range(0, len(subscribers), 50):
+                batch = subscribers[offset:offset + 50]
+                email = EmailMultiAlternatives(
+                    subject=data["subject"], body=text_body, from_email=None, bcc=batch,
+                )
+                email.attach_alternative(html_body, "text/html")
+                if not email.send():
+                    raise RuntimeError("The email backend did not accept a message batch.")
+                sent_recipients += len(batch)
+        except Exception:
+            messages.error(request, f"The newsletter could not be sent completely. {sent_recipients} recipient(s) were accepted before the error.")
+            return self.render_page(request, form)
+
+        messages.success(request, f"Newsletter sent to {len(subscribers)} subscriber(s).")
+        return redirect("church:newsletter-compose")
+
+    def render_page(self, request, form):
+        return render(request, self.template_name, {
+            "form": form,
+            "subscriber_count": NewsletterSubscriber.objects.count(),
+            "page_id": "newsletter-compose",
         })
 
 
