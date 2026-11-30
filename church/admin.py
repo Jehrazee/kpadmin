@@ -101,5 +101,12 @@ class ContactMessageAdmin(admin.ModelAdmin):
     list_filter = ("kind", "handled")
 
 
+@admin.register(models.NewsletterSubscriber)
+class NewsletterSubscriberAdmin(admin.ModelAdmin):
+    list_display = ("email", "subscribed_at")
+    search_fields = ("email",)
+    ordering = ("-subscribed_at",)
+
+
 admin.site.register(models.NotificationRead)
 

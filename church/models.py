@@ -560,6 +560,17 @@ class ContactMessage(TimeStamped):
         return f"{self.get_kind_display()} from {self.name}"
 
 
+class NewsletterSubscriber(TimeStamped):
+    email = models.EmailField(unique=True)
+    subscribed_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        ordering = ("-subscribed_at", "-pk")
+
+    def __str__(self):
+        return self.email
+
+
 
 class Note(TimeStamped):
     class Category(models.TextChoices):

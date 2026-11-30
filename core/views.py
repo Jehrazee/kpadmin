@@ -1,10 +1,11 @@
 """Public website views (standard Django views + templates)."""
 from datetime import timedelta
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from django.conf import settings
 from django.contrib import messages
 from django.db.models import Q
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views import View
@@ -304,10 +305,27 @@ class PraiseView(FormPage):
 
 
 def subscribe(request):
-    """Footer newsletter form: stores the address once (no duplicates)."""
+    """Subscribe once and return inline-friendly feedback to the footer form."""
     from django.core.validators import validate_email
     from django.core.exceptions import ValidationError
-    from church.models import ContactMessage
+    from django.db import transaction
+    from django.utils.http import url_has_allowed_host_and_scheme
+    from church.models import ContactMessage, NewsletterSubscriber
+
+    wants_json = "application/json" in request.headers.get("Accept", "")
+
+    def finish(result, message, status=200):
+        if wants_json:
+            return JsonResponse({"result": result, "message": message}, status=status)
+
+        target = request.META.get("HTTP_REFERER", "")
+        if target and url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}):
+            parts = urlsplit(target)
+            query = [(key, value) for key, value in parse_qsl(parts.query, keep_blank_values=True)
+                     if key != "newsletter"]
+            query.append(("newsletter", result))
+            return redirect(urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), "newsletter")))
+        return redirect("core:home")
 
     if request.method != "POST":
         return redirect("core:home")
@@ -315,12 +333,13 @@ def subscribe(request):
     try:
         validate_email(email)
     except ValidationError:
-        messages.error(request, "Please enter a valid email address.")
-    else:
-        ContactMessage.objects.get_or_create(kind="subscribe", email=email, defaults={"name": "Subscriber"})
-        messages.success(request, "Thanks for subscribing!")
-    target = request.META.get("HTTP_REFERER", "")
-    from django.utils.http import url_has_allowed_host_and_scheme
-    if target and url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}):
-        return redirect(target)
-    return redirect("core:home")
+        return finish("invalid", "Please enter a valid email address.", status=400)
+
+    with transaction.atomic():
+        subscriber, created = NewsletterSubscriber.objects.get_or_create(email=email)
+        if created:
+            ContactMessage.objects.create(kind=ContactMessage.Kind.SUBSCRIBE, email=email, name="Subscriber")
+
+    if created:
+        return finish("subscribed", "Thanks — you’re on the list.")
+    return finish("already-subscribed", "You’re already subscribed with this email.")

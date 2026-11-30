@@ -36,7 +36,7 @@ from .crud import ManagedDeleteView, ManagedDetailView, ManagedFormView, Managed
 from .forms import NoteForm, PushNotificationForm
 from .models import (Announcement, Branch, Devotional, Event, GivingRecord, Member, Ministry,
                      GalleryImage, Notification, PraiseReport, PrayerRequest, Story, WorkerApplication,
-                     WorkerAssignment, Note, Rota, RotaPosition, Pastor)
+                     WorkerAssignment, Note, Rota, RotaPosition, Pastor, NewsletterSubscriber)
 
 User = get_user_model()
 
@@ -936,6 +936,25 @@ def _gallery_return_url(request):
     ):
         return candidate
     return reverse("church:gallery_manage")
+
+
+class NewsletterSubscribersView(SuperAdminRequiredMixin, View):
+    template_name = "dashboard/newsletter-subscribers.html"
+
+    def get(self, request):
+        query = request.GET.get("q", "").strip()
+        subscribers = NewsletterSubscriber.objects.all()
+        total = subscribers.count()
+        if query:
+            subscribers = subscribers.filter(email__icontains=query)
+        page_obj = Paginator(subscribers, 50).get_page(request.GET.get("page"))
+        return render(request, self.template_name, {
+            "subscribers": page_obj,
+            "page_obj": page_obj,
+            "total": total,
+            "query": query,
+            "page_id": "newsletter",
+        })
 
 
 class GalleryManagementView(SuperAdminRequiredMixin, View):

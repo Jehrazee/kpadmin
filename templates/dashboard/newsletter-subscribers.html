@@ -1,0 +1,39 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Newsletter subscribers{% endblock %}
+{% block crumb %}Newsletter subscribers{% endblock %}
+{% block content %}
+<div class="ph">
+    <div><h1>Newsletter subscribers</h1><div class="sub">View the people who signed up for church news by email.</div></div>
+    <div class="acts"><span class="tag">{{ total }} subscriber{{ total|pluralize }}</span></div>
+</div>
+
+<form class="toolbar" method="get" role="search">
+    <input class="q" type="search" name="q" value="{{ query }}" placeholder="Search email addresses…" aria-label="Search subscribers">
+    <button class="btn p" type="submit">Search</button>
+    {% if query %}<a class="btn" href="{% url 'church:newsletter-subscribers' %}">Clear</a>{% endif %}
+</form>
+
+<div class="card"><div class="scroll"><table class="tbl rt">
+    <thead><tr><th>Email address</th><th>Date subscribed</th></tr></thead>
+    <tbody>
+        {% for subscriber in subscribers %}
+        <tr>
+            <td class="pri" data-l="Email"><a class="lnk" href="mailto:{{ subscriber.email }}">{{ subscriber.email }}</a></td>
+            <td data-l="Subscribed">{{ subscriber.subscribed_at|date:"j M Y, g:i A" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="2"><div class="empty"><b>{% if query %}No subscribers match that search{% else %}No subscribers yet{% endif %}</b></div></td></tr>
+        {% endfor %}
+    </tbody>
+</table></div></div>
+
+{% if page_obj.has_other_pages %}
+<nav class="pager" aria-label="Subscriber pages">
+    <span class="pager-info">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} · {{ page_obj.paginator.count }} results</span>
+    <div class="pager-links">
+        {% if page_obj.has_previous %}<a class="btn s" href="?{% if query %}q={{ query|urlencode }}&amp;{% endif %}page={{ page_obj.previous_page_number }}" rel="prev">Previous</a>{% endif %}
+        {% if page_obj.has_next %}<a class="btn s" href="?{% if query %}q={{ query|urlencode }}&amp;{% endif %}page={{ page_obj.next_page_number }}" rel="next">Next</a>{% endif %}
+    </div>
+</nav>
+{% endif %}
+{% endblock %}

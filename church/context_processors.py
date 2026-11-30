@@ -135,6 +135,13 @@ def dashboard_nav(request):
                 "Communication",
                 [
                     (
+                        "church:newsletter-subscribers",
+                        "Newsletter subscribers",
+                        "mail",
+                        None,
+                        "newsletter",
+                    ),
+                    (
                         "church:notifications",
                         "Notifications",
                         "notify",

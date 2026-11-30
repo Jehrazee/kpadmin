@@ -4,7 +4,17 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="53a4340c-028d-4f9f-9eeb-2085bf816e33" name="Changes" comment="vee" />
+    <list default="true" id="53a4340c-028d-4f9f-9eeb-2085bf816e33" name="Changes" comment="refactor: improve gallery image previews, add the Evangelism page with scroll reveals, and show upcoming dates for recurring weekly events">
+      <change beforePath="$PROJECT_DIR$/church/admin.py" beforeDir="false" afterPath="$PROJECT_DIR$/church/admin.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/church/context_processors.py" beforeDir="false" afterPath="$PROJECT_DIR$/church/context_processors.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/church/models.py" beforeDir="false" afterPath="$PROJECT_DIR$/church/models.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/church/urls.py" beforeDir="false" afterPath="$PROJECT_DIR$/church/urls.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/church/views.py" beforeDir="false" afterPath="$PROJECT_DIR$/church/views.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/views.py" beforeDir="false" afterPath="$PROJECT_DIR$/core/views.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/static/site/site.css" beforeDir="false" afterPath="$PROJECT_DIR$/static/site/site.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/templates/website/base.html" beforeDir="false" afterPath="$PROJECT_DIR$/templates/website/base.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/templates/website/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/templates/website/index.html" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -412,11 +422,20 @@
       <option name="project" value="LOCAL" />
       <updated>1795968108714</updated>
     </task>
-    <option name="localTasksCounter" value="40" />
+    <task id="LOCAL-00040" summary="refactor: improve gallery image previews, add the Evangelism page with scroll reveals, and show upcoming dates for recurring weekly events">
+      <option name="closed" value="true" />
+      <created>1795968507489</created>
+      <option name="number" value="00040" />
+      <option name="presentableId" value="LOCAL-00040" />
+      <option name="project" value="LOCAL" />
+      <updated>1795968507489</updated>
+    </task>
+    <option name="localTasksCounter" value="41" />
     <servers />
   </component>
   <component name="VcsManagerConfiguration">
     <MESSAGE value="vee" />
-    <option name="LAST_COMMIT_MESSAGE" value="vee" />
+    <MESSAGE value="refactor: improve gallery image previews, add the Evangelism page with scroll reveals, and show upcoming dates for recurring weekly events" />
+    <option name="LAST_COMMIT_MESSAGE" value="refactor: improve gallery image previews, add the Evangelism page with scroll reveals, and show upcoming dates for recurring weekly events" />
   </component>
 </project>
